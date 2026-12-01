@@ -7,7 +7,7 @@
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 
     <script>
@@ -26,7 +26,6 @@
                     fontFamily: { sans: ['Inter', 'sans-serif'] },
                     boxShadow: {
                         'soft': '0 2px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02)',
-                        'float': '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05)',
                         'nav': '0 -4px 20px rgba(0, 0, 0, 0.05)'
                     }
                 }
@@ -62,7 +61,7 @@
             width: 100% !important;
             height: 100% !important;
             border: none !important;
-            background: black !important;
+            background: #000000 !important;
             overflow: hidden !important;
         }
         #qr-reader video {
@@ -84,12 +83,10 @@
             box-shadow: none !important;
         }
 
-        /* 🎨 FONDO DE LA IMAGEN */
         .photo-stage {
             background-color: #F0F0F0;
         }
 
-        /* ⚡ LA MAGIA PARA QUE EL FONDO BLANCO SE VUELVA TRANSPARENTE */
         .img-product {
             transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
             mix-blend-mode: multiply;
@@ -107,12 +104,12 @@
         }
 
         @keyframes scanLaser {
-            0% { top: 10%; opacity: 0.8; }
-            50% { top: 85%; opacity: 1; }
-            100% { top: 10%; opacity: 0.8; }
+            0% { top: 12%; opacity: 0.85; }
+            50% { top: 84%; opacity: 1; }
+            100% { top: 12%; opacity: 0.85; }
         }
         .animate-laser {
-            animation: scanLaser 2s infinite ease-in-out;
+            animation: scanLaser 1.6s infinite ease-in-out;
         }
     </style>
 </head>
@@ -121,20 +118,19 @@
     <div class="max-w-6xl w-full mx-auto flex flex-col min-h-screen">
 
         <!-- CABECERA -->
-        <header id="headerBar" class="bg-white sticky top-0 z-30 border-b border-slate-100 shadow-sm px-4 pt-3 pb-2">
-            <div class="flex items-center justify-between text-xs mb-2.5">
-                <div class="flex items-center gap-1.5 font-bold text-slate-700 truncate">
-                    <i class="fa-solid fa-location-dot text-bata-red text-sm"></i>
+        <header id="headerBar" class="bg-white sticky top-0 z-30 border-b border-slate-100 shadow-sm px-4 pt-3 pb-2.5">
+            <div class="flex items-center justify-between text-xs mb-2.5 gap-2">
+                <div class="flex items-center gap-1.5 font-bold text-slate-700 truncate min-w-0">
+                    <i class="fa-solid fa-location-dot text-bata-red text-sm shrink-0"></i>
                     <span id="storeLocationText" class="truncate">Tienda Bata - Cusco Central</span>
-                    <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 shrink-0">
                     <div id="statusBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-600 border border-amber-200/80 transition-all">
                         <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                         <span id="statusText">Cargando...</span>
                     </div>
-                    <button id="refreshDataBtn" title="Sincronizar base de datos" class="w-7 h-7 flex items-center justify-center text-slate-500 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-all active:scale-95">
+                    <button id="refreshDataBtn" type="button" title="Sincronizar base de datos" class="w-7 h-7 flex items-center justify-center text-slate-500 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-all active:scale-95">
                         <i class="fa-solid fa-rotate text-xs"></i>
                     </button>
                 </div>
@@ -144,39 +140,31 @@
                 <div class="relative flex-1 flex items-center">
                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-slate-400 text-sm pointer-events-none"></i>
                     <input type="text" id="searchInput"
-                        placeholder="Buscar SKU, EAN-13, zapato..."
+                        placeholder="Buscar SKU, EAN-13, categoría, modelo..."
                         autocomplete="off"
-                        class="w-full pl-10 pr-20 py-2.5 text-sm font-semibold bg-slate-100/80 focus:bg-white border border-transparent focus:border-bata-red rounded-full outline-none transition-all text-slate-900 placeholder:text-slate-400 placeholder:font-normal">
+                        class="w-full pl-10 pr-24 py-2.5 text-sm font-semibold bg-slate-100/80 focus:bg-white border border-transparent focus:border-bata-red rounded-full outline-none transition-all text-slate-900 placeholder:text-slate-400 placeholder:font-normal">
 
                     <div class="absolute right-2 flex items-center gap-1">
-                        <button id="clearBtn" class="hidden w-7 h-7 flex items-center justify-center text-slate-400 hover:text-slate-600" title="Limpiar">
+                        <button id="clearBtn" type="button" class="hidden w-7 h-7 flex items-center justify-center text-slate-400 hover:text-slate-600" title="Limpiar">
                             <i class="fa-solid fa-circle-xmark text-sm"></i>
                         </button>
-                        <button id="voiceBtn" class="w-7 h-7 flex items-center justify-center text-slate-500 hover:text-bata-red transition-colors rounded-full" title="Búsqueda por Voz">
+                        <button id="voiceBtn" type="button" class="w-7 h-7 flex items-center justify-center text-slate-500 hover:text-bata-red transition-colors rounded-full" title="Dictar código SKU">
                             <i class="fa-solid fa-microphone text-sm"></i>
                         </button>
-                        <button id="scanBtn" class="w-7 h-7 flex items-center justify-center text-slate-700 hover:text-bata-red transition-colors" title="Escanear Código">
+                        <button id="scanBtn" type="button" class="w-7 h-7 flex items-center justify-center text-slate-700 hover:text-bata-red transition-colors" title="Escanear Código EAN-13">
                             <i class="fa-solid fa-barcode text-base"></i>
                         </button>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2">
-                    <button id="speakStockBtn" title="Audio Stock" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-all active:scale-95">
-                        <i class="fa-solid fa-volume-high text-xs"></i>
-                    </button>
-                    <div class="relative">
-                        <button class="w-9 h-9 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center relative">
-                            <i class="fa-solid fa-bell text-xs"></i>
-                            <span class="absolute top-1 right-1 w-2 h-2 bg-bata-red rounded-full"></span>
-                        </button>
-                    </div>
-                </div>
+                <button id="speakStockBtn" type="button" title="Escuchar stock" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-all active:scale-95 shrink-0">
+                    <i class="fa-solid fa-volume-high text-xs"></i>
+                </button>
             </div>
 
             <div id="voiceStatus" class="hidden mt-2 text-xs font-bold text-bata-red flex items-center justify-center gap-2 bg-red-50 py-1.5 rounded-lg border border-red-100">
                 <span class="w-2 h-2 rounded-full bg-bata-red animate-ping"></span>
-                <span id="voiceText">Escuchando... Di el código o "Escanear"</span>
+                <span>Escuchando código SKU...</span>
             </div>
         </header>
 
@@ -184,47 +172,71 @@
         <main class="flex-1 px-4 py-3 flex flex-col gap-3 max-w-6xl w-full mx-auto">
 
             <section class="overflow-x-auto no-scrollbar py-1">
-                <div class="flex gap-2.5 min-w-max" id="brandsContainer">
-                    <button data-brand="all" class="brand-chip active bg-slate-900 text-white px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 shadow-sm border border-slate-900 transition-all">
+                <div class="flex gap-2 min-w-max" id="brandsContainer">
+                    <button data-brand="all" type="button" class="brand-chip active bg-slate-900 text-white px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 shadow-sm border border-slate-900 transition-all">
                         <i class="fa-solid fa-border-all"></i> Todos
                     </button>
-                    <button data-brand="Bata" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
+                    <button data-brand="Bata" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
                         <span class="font-black text-bata-red tracking-tighter">BATA</span>
                     </button>
-                    <button data-brand="Adidas" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
+                    <button data-brand="Adidas" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
                         <i class="fa-solid fa-cubes text-blue-600"></i> Adidas
                     </button>
-                    <button data-brand="Power" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
+                    <button data-brand="Skechers" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
+                        <span class="font-black text-sky-600">S</span> Skechers
+                    </button>
+                    <button data-brand="Power" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
                         <i class="fa-solid fa-bolt text-amber-500"></i> Power
                     </button>
-                    <button data-brand="Weinbrenner" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
+                    <button data-brand="Weinbrenner" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
                         <i class="fa-solid fa-mountain text-emerald-600"></i> Weinbrenner
                     </button>
-                    <button data-brand="Bubblegummers" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
+                    <button data-brand="Bubblegummers" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
                         <i class="fa-solid fa-face-smile text-pink-500"></i> Bubblegummers
                     </button>
-                    <button data-brand="North Star" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
+                    <button data-brand="North Star" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
                         <i class="fa-solid fa-star text-indigo-500"></i> North Star
+                    </button>
+                    <button data-brand="Otras" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
+                        <i class="fa-solid fa-tags text-slate-500"></i> Otras
                     </button>
                 </div>
             </section>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-                <!-- DETALLE DEL PRODUCTO (Izquierda) -->
+                <!-- DETALLE DEL PRODUCTO -->
                 <section id="detailSection" class="lg:col-span-7 w-full">
 
-                    <div id="emptyState" class="bg-white rounded-3xl p-8 text-center border border-slate-200/80 shadow-soft flex flex-col items-center justify-center min-h-[320px]">
+                    <div id="emptyState" class="bg-white rounded-3xl p-8 text-center border border-slate-200/80 shadow-soft flex flex-col items-center justify-center min-h-[300px]">
                         <div class="w-16 h-16 bg-red-50 text-bata-red rounded-full flex items-center justify-center mb-3 shadow-sm">
                             <i class="fa-solid fa-shoe-prints text-2xl"></i>
                         </div>
                         <h3 class="text-base font-black text-slate-900">Consulta de Calzado Bata</h3>
                         <p class="text-xs text-slate-500 max-w-xs mt-1 leading-relaxed">
-                            Selecciona un artículo del catálogo o escanea/busca un SKU para desplegar el stock por tallas en vivo.
+                            Selecciona un artículo del catálogo o escanea/busca un SKU para ver el stock por tallas en vivo.
                         </p>
                     </div>
 
                     <div id="productCard" class="hidden bg-white rounded-3xl border border-slate-200/80 shadow-soft overflow-hidden transition-all">
+                        <!-- BANDA SUPERIOR DE ALMACÉN: CATEGORÍA Y SKU GRANDES -->
+                        <div class="bg-slate-900 text-white px-4 py-3 sm:px-5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-2.5 h-2.5 rounded-full bg-bata-red shrink-0"></span>
+                                <span id="cardCategory" class="text-sm sm:text-base font-black uppercase tracking-wide text-amber-300 break-words">
+                                    CALZADO
+                                </span>
+                            </div>
+
+                            <button id="copyCodeBtn" type="button" title="Tocar para copiar SKU" class="bg-white/10 hover:bg-white/20 active:scale-95 px-3 py-1 rounded-xl border border-white/15 flex items-center gap-2 transition-all shrink-0">
+                                <span class="text-[10px] font-bold uppercase text-slate-300">SKU</span>
+                                <span id="cardCode" class="text-lg sm:text-2xl font-mono font-black tracking-wider text-white">
+                                    -
+                                </span>
+                                <i class="fa-solid fa-copy text-xs text-slate-300"></i>
+                            </button>
+                        </div>
+
                         <div class="p-4 sm:p-5 border-b border-slate-100">
                             <div class="grid grid-cols-12 gap-3 sm:gap-4 items-center">
 
@@ -237,48 +249,35 @@
                                             <span class="text-[9px] uppercase font-bold text-slate-400">Sin Imagen</span>
                                         </div>
 
-                                        <button id="zoomImageBtn" class="absolute bottom-2 right-2 bg-slate-900/80 hover:bg-bata-red text-white w-7 h-7 rounded-full flex items-center justify-center text-xs transition-all shadow-md z-10">
+                                        <button id="zoomImageBtn" type="button" class="absolute bottom-2 right-2 bg-slate-900/80 hover:bg-bata-red text-white w-7 h-7 rounded-full flex items-center justify-center text-xs transition-all shadow-md z-10">
                                             <i class="fa-solid fa-expand"></i>
                                         </button>
                                     </div>
                                 </div>
 
-                                <div class="col-span-7 flex flex-col justify-between space-y-2 sm:space-y-3">
+                                <div class="col-span-7 flex flex-col justify-between space-y-2.5 sm:space-y-3">
                                     <div>
-                                        <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                                            <span id="cardCategory" class="px-2 py-0.5 rounded text-[8px] sm:text-[9px] font-black uppercase bg-bata-red/10 text-bata-red tracking-wider">
-                                                CALZADO
-                                            </span>
-                                            <span id="cardCode" class="text-[10px] sm:text-xs font-mono font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
-                                                SKU: -
-                                            </span>
-                                        </div>
-
                                         <h2 id="cardTitle" class="text-base sm:text-xl font-black text-slate-900 leading-snug break-words">-</h2>
-                                        
-                                        <div id="cardBrand" class="text-xs font-bold text-slate-500 mt-1 mb-2">Marca: -</div>
+                                        <div id="cardBrand" class="text-xs sm:text-sm font-bold text-slate-500 mt-1">Marca: -</div>
 
-                                        <div class="mt-1">
+                                        <div class="mt-2">
                                             <span class="text-[9px] text-slate-400 font-bold uppercase block">Precio</span>
-                                            <span id="cardPrice" class="text-lg sm:text-2xl font-black text-bata-red">S/ 0.00</span>
+                                            <span id="cardPrice" class="text-xl sm:text-2xl font-black text-bata-red">S/ 0.00</span>
                                         </div>
                                     </div>
 
-                                    <div class="pt-1 border-t border-slate-100 flex items-center justify-between">
+                                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
                                         <div>
                                             <span class="text-[9px] text-slate-400 font-bold uppercase block">Total Stock</span>
-                                            <span id="totalPairs" class="text-sm sm:text-base font-black text-slate-800">0 prs</span>
+                                            <span id="totalPairs" class="text-base sm:text-lg font-black text-slate-800">0 prs</span>
                                         </div>
-                                        <div id="stockBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black tracking-wider uppercase bg-emerald-100 text-emerald-800">
+                                        <div id="stockBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider uppercase bg-emerald-100 text-emerald-800">
                                             <i class="fa-solid fa-circle-check"></i> EN STOCK
                                         </div>
                                     </div>
 
-                                    <div class="flex items-center justify-between pt-1">
-                                        <span id="ageingTag" class="text-[10px] font-bold text-slate-500 bg-slate-50 px-2 py-0.5 rounded border border-slate-100 truncate">-</span>
-                                        <button id="copyCodeBtn" class="text-xs font-bold text-slate-500 hover:text-bata-red flex items-center gap-1">
-                                            <i class="fa-solid fa-copy"></i> Copiar SKU
-                                        </button>
+                                    <div class="pt-0.5">
+                                        <span id="ageingTag" class="inline-block text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200/70 truncate max-w-full">Antigüedad: N/A</span>
                                     </div>
 
                                 </div>
@@ -300,103 +299,83 @@
                     </div>
                 </section>
 
-                <!-- CATÁLOGO DISPONIBLE AGRUPADO (Derecha) -->
+                <!-- CATÁLOGO DISPONIBLE AGRUPADO -->
                 <section id="resultsSection" class="lg:col-span-5 flex flex-col gap-2 w-full">
                     <div class="flex items-center justify-between text-xs font-extrabold text-slate-500 uppercase tracking-wider px-1">
                         <span id="resultsCountHeader">Catálogo Disponible</span>
                         <span id="resultsCountBadge" class="bg-slate-200 text-slate-700 text-[10px] px-2 py-0.5 rounded-full">0</span>
                     </div>
 
-                    <div id="catalogList" class="flex flex-col gap-2 max-h-[calc(100vh-280px)] overflow-y-auto no-scrollbar pr-1 pb-4"></div>
+                    <div id="catalogList" class="flex flex-col gap-2 max-h-[calc(100vh-260px)] overflow-y-auto no-scrollbar pr-1 pb-4"></div>
                 </section>
 
             </div>
 
         </main>
 
-        <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-40 shadow-nav px-2 py-1.5">
-            <div class="max-w-md mx-auto flex justify-between items-center text-slate-500 text-[10px] font-bold">
-                <button class="nav-item active flex-1 flex flex-col items-center py-1 text-bata-red">
+        <!-- BARRA INFERIOR COMPACTA -->
+        <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-40 shadow-nav px-4 py-1.5 md:hidden">
+            <div class="max-w-md mx-auto flex justify-around items-center text-slate-500 text-[10px] font-bold">
+                <button id="navResetBtn" type="button" class="flex-1 flex flex-col items-center py-1 text-bata-red">
                     <i class="fa-solid fa-house text-base mb-0.5"></i>
-                    <span>Inicio</span>
-                </button>
-                <button class="nav-item flex-1 flex flex-col items-center py-1 hover:text-slate-900 transition-colors">
-                    <i class="fa-solid fa-circle-user text-base mb-0.5"></i>
-                    <span>Mi Cuenta</span>
+                    <span>Catálogo</span>
                 </button>
 
-                <button id="centerScanNav" class="flex-1 flex flex-col items-center py-1 -mt-5">
-                    <div class="w-11 h-11 rounded-full bg-bata-red text-white flex items-center justify-center shadow-lg active:scale-95 transition-all border-2 border-white">
+                <button id="centerScanNav" type="button" class="flex-1 flex flex-col items-center py-1 -mt-5">
+                    <div class="w-12 h-12 rounded-full bg-bata-red text-white flex items-center justify-center shadow-lg active:scale-95 transition-all border-2 border-white">
                         <i class="fa-solid fa-barcode text-lg"></i>
                     </div>
-                    <span class="text-bata-red font-black mt-0.5">Consultar</span>
+                    <span class="text-bata-red font-black mt-0.5">Escanear</span>
                 </button>
 
-                <button class="nav-item flex-1 flex flex-col items-center py-1 hover:text-slate-900 transition-colors">
-                    <i class="fa-solid fa-store text-base mb-0.5"></i>
-                    <span>En tienda</span>
-                </button>
-                <button class="nav-item flex-1 flex flex-col items-center py-1 hover:text-slate-900 transition-colors">
-                    <i class="fa-solid fa-ellipsis text-base mb-0.5"></i>
-                    <span>Más</span>
+                <button id="navSyncBtn" type="button" class="flex-1 flex flex-col items-center py-1 hover:text-slate-900 transition-colors">
+                    <i class="fa-solid fa-rotate text-base mb-0.5"></i>
+                    <span>Actualizar</span>
                 </button>
             </div>
         </nav>
 
     </div>
 
-    <!-- MODAL ESCÁNER -->
+    <!-- MODAL ESCÁNER NÍTIDO -->
     <div id="scannerModal" class="fixed inset-0 z-50 bg-black hidden flex flex-col justify-between select-none overflow-hidden">
         <div id="qr-reader"></div>
 
         <div class="relative z-10 flex flex-col justify-between h-full w-full p-4 pointer-events-none">
 
-            <div class="w-full flex flex-col gap-3 pointer-events-auto">
-                <div class="flex items-center justify-between text-white pt-2 px-1">
-                    <button id="closeScannerBtn" class="p-2 rounded-full hover:bg-white/20 transition-all text-xl focus:outline-none">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                    <button id="flashToggleBtn" class="w-10 h-10 rounded-full flex items-center justify-center transition-all focus:outline-none text-white active:scale-90">
-                        <i class="fa-solid fa-bolt text-2xl text-white drop-shadow-md" id="flashIcon"></i>
-                    </button>
-                </div>
-
-                <div class="bg-white/95 backdrop-blur-md text-gray-800 rounded-2xl p-3.5 shadow-lg flex items-center justify-between border border-white/40">
-                    <div class="flex flex-col">
-                        <span class="text-[10px] text-gray-500 font-medium">Estás en :</span>
-                        <span class="font-black text-gray-900 text-sm" id="scannerLocationText">Cusco</span>
-                    </div>
-                    <button class="text-xs font-bold text-gray-700 underline flex items-center gap-1 hover:text-bata-red transition">
-                        <i class="fa-solid fa-pen-to-square text-[10px]"></i> Cambiar
-                    </button>
-                </div>
+            <div class="w-full flex items-center justify-between text-white pt-2 px-1 pointer-events-auto">
+                <button id="closeScannerBtn" type="button" class="w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 flex items-center justify-center transition-all text-xl focus:outline-none">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <span class="px-3 py-1 rounded-full bg-black/55 text-white text-xs font-black tracking-wide">
+                    LECTOR EAN-13
+                </span>
+                <button id="flashToggleBtn" type="button" class="w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 flex items-center justify-center transition-all focus:outline-none text-white active:scale-90">
+                    <i class="fa-solid fa-bolt text-xl text-white" id="flashIcon"></i>
+                </button>
             </div>
 
             <div class="flex flex-col items-center justify-center my-auto w-full">
-                <h2 class="text-white font-bold text-base mb-4 drop-shadow-md text-center">Escanea el código de barras</h2>
+                <h2 class="text-white font-bold text-sm mb-3 px-3 py-1 rounded-full bg-black/55 text-center">
+                    Alinea el código de barras en el marco
+                </h2>
 
-                <div class="relative w-72 h-44 sm:w-80 sm:h-48 rounded-3xl flex items-center justify-center overflow-hidden bg-black/10 backdrop-blur-[1px]">
-                    <div class="absolute top-0 left-0 w-10 h-10 border-t-4 border-l-4 border-white rounded-tl-2xl"></div>
-                    <div class="absolute top-0 right-0 w-10 h-10 border-t-4 border-r-4 border-white rounded-tr-2xl"></div>
-                    <div class="absolute bottom-0 left-0 w-10 h-10 border-b-4 border-l-4 border-white rounded-bl-2xl"></div>
-                    <div class="absolute bottom-0 right-0 w-10 h-10 border-b-4 border-r-4 border-white rounded-br-2xl"></div>
+                <div class="relative w-72 h-40 sm:w-80 sm:h-44 rounded-3xl flex items-center justify-center overflow-hidden bg-transparent">
+                    <div class="absolute top-0 left-0 w-9 h-9 border-t-4 border-l-4 border-emerald-400 rounded-tl-2xl"></div>
+                    <div class="absolute top-0 right-0 w-9 h-9 border-t-4 border-r-4 border-emerald-400 rounded-tr-2xl"></div>
+                    <div class="absolute bottom-0 left-0 w-9 h-9 border-b-4 border-l-4 border-emerald-400 rounded-bl-2xl"></div>
+                    <div class="absolute bottom-0 right-0 w-9 h-9 border-b-4 border-r-4 border-emerald-400 rounded-br-2xl"></div>
 
-                    <div class="flex items-center justify-center gap-1.5 opacity-30 text-white select-none">
-                        <div class="w-1.5 h-24 bg-white rounded-full"></div>
-                        <div class="w-1 h-24 bg-white rounded-full"></div>
-                        <div class="w-2.5 h-24 bg-white rounded-full"></div>
-                        <div class="w-1.5 h-24 bg-white rounded-full"></div>
-                        <div class="w-3 h-24 bg-white rounded-full"></div>
-                        <div class="w-1 h-24 bg-white rounded-full"></div>
-                        <div class="w-2 h-24 bg-white rounded-full"></div>
-                    </div>
-
-                    <div class="absolute inset-x-3 h-0.5 bg-bata-red shadow-[0_0_12px_#E31E24] animate-laser rounded-full"></div>
+                    <div class="absolute inset-x-3 h-0.5 bg-bata-red shadow-[0_0_10px_#E31E24] animate-laser rounded-full"></div>
                 </div>
+
+                <p id="scannerFeedbackText" class="text-white text-xs font-bold mt-3 px-3 py-1 rounded-full bg-black/60 min-h-[28px] flex items-center">
+                    Listo para escanear
+                </p>
             </div>
 
             <div class="w-full flex justify-center pb-6 pointer-events-auto">
-                <button id="manualInputBtn" class="w-full max-w-xs py-3 px-6 border border-white/80 bg-white/20 backdrop-blur-md text-white font-bold rounded-full shadow-lg text-center hover:bg-white/30 active:scale-95 transition-all text-xs sm:text-sm">
+                <button id="manualInputBtn" type="button" class="w-full max-w-xs py-3 px-6 border border-white/75 bg-black/60 text-white font-bold rounded-full shadow-lg text-center hover:bg-black/80 active:scale-95 transition-all text-xs sm:text-sm">
                     Ingresar código manualmente
                 </button>
             </div>
@@ -406,7 +385,7 @@
     <!-- MODAL AMPLIACIÓN FOTO -->
     <div id="imageModal" class="hidden fixed inset-0 z-50 bg-slate-900/90 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="relative max-w-lg w-full bg-white rounded-3xl p-4 shadow-2xl flex flex-col items-center">
-            <button id="closeImageModalBtn" class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-800 text-white hover:bg-bata-red flex items-center justify-center text-xs shadow-md border-2 border-white">
+            <button id="closeImageModalBtn" type="button" class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-800 text-white hover:bg-bata-red flex items-center justify-center text-xs shadow-md border-2 border-white">
                 <i class="fa-solid fa-xmark"></i>
             </button>
             <div class="photo-stage rounded-2xl w-full h-72 flex items-center justify-center overflow-hidden p-4 border border-slate-100">
@@ -429,16 +408,11 @@
         const URL_APPS_STORAGE_KEY = "bata_offline_inventory_db";
         const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbzAop3ucrjAhM4wFR-xWrD-ZvmAsHfFg1VN6sjHAWDkZ2IY1f2IuNnBRHavOk8-DBJ9ng/exec";
 
-        /* ============================================================
-           NOMBRES + MARCAS + IMÁGENES DESDE BATA
-           ============================================================ */
         const CONSTRUCTION_KEY = 'key_FhQfS3ZngZ2H7onn';
         const PRODUCT_CACHE_KEY = 'bata_product_names_cache_v5';
         const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
         const NOTFOUND_TTL_MS = 60 * 60 * 1000;
-        
-        // ⚡ SUBIMOS LA CONCURRENCIA A 12 PARA QUE VUELE
-        const MAX_CONCURRENT_FETCHES = 12; 
+        const MAX_CONCURRENT_FETCHES = 12;
         const FETCH_TIMEOUT_MS = 5000;
 
         let productNameCache = {};
@@ -471,7 +445,7 @@
             try {
                 const url = new URL(`https://ac.cnstrc.com/search/${encodeURIComponent(skuQuery)}`);
                 url.searchParams.set('key', CONSTRUCTION_KEY);
-                url.searchParams.set('num_results_per_page', '3'); // Traemos solo 3 para ser más rápidos
+                url.searchParams.set('num_results_per_page', '3');
 
                 const ctrl = new AbortController();
                 const tid = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
@@ -549,7 +523,6 @@
             return nf;
         }
 
-        /* ---------- Pool con concurrencia alta ---------- */
         const nameFetchPool = [];
         let activeFetches = 0;
 
@@ -563,14 +536,96 @@
                 const task = nameFetchPool.shift();
                 activeFetches++;
                 fetchBataProductInfo(task.sku)
-                    .then(info => { 
-                        try { task.callback(info); } catch (e) {} 
+                    .then(info => {
+                        try { task.callback(info); } catch (e) {}
                     })
                     .finally(() => {
                         activeFetches--;
                         if (nameFetchPool.length > 0) processNamePool();
                     });
             }
+        }
+
+        /* ============================================================
+           LECTURA COMPATIBLE CON RESPUESTA ORIGINAL DEL APPS SCRIPT
+           ============================================================ */
+        function parseSizesFromRow(item) {
+            if (item.sizes && typeof item.sizes === 'object' && Object.keys(item.sizes).length > 0) {
+                return item.sizes;
+            }
+            const rawStr = item.tallaCantidad || item.sizesText || '';
+            if (!rawStr) return null;
+            const map = {};
+            String(rawStr).split(',').forEach(part => {
+                const clean = part.trim();
+                if (!clean) return;
+                const sep = clean.includes('/') ? '/' : (clean.includes(':') ? ':' : null);
+                if (!sep) return;
+                const [t, c] = clean.split(sep);
+                const talla = String(t || '').trim();
+                const cant = Number(String(c || '0').replace(',', '.'));
+                if (talla && !Number.isNaN(cant)) {
+                    map[talla] = (map[talla] || 0) + cant;
+                }
+            });
+            return Object.keys(map).length > 0 ? map : null;
+        }
+
+        function enrichItemFields(item) {
+            const skuVal = item.sku || item.articulo || '';
+            const titleVal = item.title || item.descripcion || '';
+            const categoryVal = item.category || item.categoria || '';
+            const priceVal = item.price || (item.pPlanilla !== undefined && item.pPlanilla !== '' ? `S/ ${item.pPlanilla}` : '');
+            const ageingVal = item.ageingDays || item.antiguedad || '';
+            const parsedSizes = parseSizesFromRow(item);
+            const totalStockVal = item.totalStock !== undefined
+                ? item.totalStock
+                : (parsedSizes
+                    ? Object.values(parsedSizes).reduce((a, b) => a + Number(b || 0), 0)
+                    : (Number(item.stock) || 0));
+
+            return {
+                ...item,
+                sku: skuVal,
+                title: titleVal,
+                category: categoryVal,
+                price: priceVal,
+                ageingDays: ageingVal,
+                sizes: parsedSizes,
+                totalStock: totalStockVal
+            };
+        }
+
+        function extractRowsFromPayload(payload) {
+            if (Array.isArray(payload)) return payload;
+            if (payload && Array.isArray(payload.data)) return payload.data;
+            if (payload && Array.isArray(payload.items)) return payload.items;
+            return null;
+        }
+
+        /* ============================================================
+           VALIDACIÓN EAN-13
+           ============================================================ */
+        function isValidEan13(rawCode) {
+            const digits = String(rawCode || '').trim().replace(/\D/g, '');
+            if (digits.length !== 13) return false;
+            if (/^(\d)\1{12}$/.test(digits)) return false;
+
+            let sum = 0;
+            for (let i = 0; i < 12; i++) {
+                const n = Number(digits[i]);
+                sum += (i % 2 === 0) ? n : n * 3;
+            }
+            const expectedCheck = (10 - (sum % 10)) % 10;
+            return expectedCheck === Number(digits[12]);
+        }
+
+        function extractSkuFromEan13(code) {
+            const cleanCode = String(code || '').trim().replace(/\D/g, '');
+            if (cleanCode.length === 13) {
+                return cleanCode.substring(1, 8);
+            }
+            return cleanCode;
         }
 
         /* ============================================================
@@ -593,7 +648,6 @@
         const clearBtn = document.getElementById('clearBtn');
         const voiceBtn = document.getElementById('voiceBtn');
         const voiceStatus = document.getElementById('voiceStatus');
-        const headerBar = document.getElementById('headerBar');
         const scanBtn = document.getElementById('scanBtn');
         const centerScanNav = document.getElementById('centerScanNav');
         const catalogList = document.getElementById('catalogList');
@@ -625,6 +679,7 @@
         const manualInputBtn = document.getElementById('manualInputBtn');
         const flashToggleBtn = document.getElementById('flashToggleBtn');
         const flashIcon = document.getElementById('flashIcon');
+        const scannerFeedbackText = document.getElementById('scannerFeedbackText');
 
         const speakStockBtn = document.getElementById('speakStockBtn');
         const copyCodeBtn = document.getElementById('copyCodeBtn');
@@ -633,14 +688,13 @@
         const modalImageCaption = document.getElementById('modalImageCaption');
         const closeImageModalBtn = document.getElementById('closeImageModalBtn');
 
-        window.addEventListener('popstate', (e) => {
+        window.addEventListener('popstate', () => {
             if (!scannerModal.classList.contains('hidden')) {
-                stopCameraScanner(false);
+                stopCameraScanner();
                 return;
             }
             if (!imageModal.classList.contains('hidden')) {
                 imageModal.classList.add('hidden');
-                return;
             }
         });
 
@@ -655,9 +709,10 @@
                 const cachedData = localStorage.getItem(URL_APPS_STORAGE_KEY);
                 if (cachedData) {
                     const parsed = JSON.parse(cachedData);
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                        currentDatabase = parsed;
-                        setConnectionStatus('connected', `${parsed.length} ítems (Offline)`);
+                    const rows = extractRowsFromPayload(parsed);
+                    if (rows && rows.length > 0) {
+                        currentDatabase = rows.map(enrichItemFields);
+                        setConnectionStatus('connected', `${currentDatabase.length} ítems (Offline)`);
                         applyFilters();
                     }
                 }
@@ -671,10 +726,12 @@
             try {
                 const response = await fetch(URL_APPS_SCRIPT);
                 const data = await response.json();
-                if (Array.isArray(data) && data.length > 0) {
-                    currentDatabase = data;
-                    localStorage.setItem(URL_APPS_STORAGE_KEY, JSON.stringify(data));
-                    setConnectionStatus('connected', `${data.length} ítems`);
+                const rows = extractRowsFromPayload(data);
+                if (rows && rows.length > 0) {
+                    const enriched = rows.map(enrichItemFields);
+                    currentDatabase = enriched;
+                    localStorage.setItem(URL_APPS_STORAGE_KEY, JSON.stringify(enriched));
+                    setConnectionStatus('connected', `${enriched.length} ítems`);
                     applyFilters();
                 } else if (currentDatabase.length === 0) {
                     setConnectionStatus('error', 'Sin datos');
@@ -702,27 +759,27 @@
             }
         }
 
-        refreshDataBtn.addEventListener('click', () => {
+        function triggerRefresh() {
             refreshDataBtn.querySelector('i').classList.add('animate-spin');
             fetchLiveInventoryData().finally(() => {
                 setTimeout(() => {
                     refreshDataBtn.querySelector('i').classList.remove('animate-spin');
                     showToast("Base de datos sincronizada", "success");
-                }, 600);
+                }, 500);
             });
+        }
+
+        refreshDataBtn.addEventListener('click', triggerRefresh);
+        document.getElementById('navSyncBtn').addEventListener('click', triggerRefresh);
+        document.getElementById('navResetBtn').addEventListener('click', () => {
+            searchInput.value = '';
+            clearBtn.classList.add('hidden');
+            applyFilters();
         });
 
         /* ============================================================
-           BÚSQUEDA Y FILTRADO POR MARCA
+           BÚSQUEDA Y FILTRADO POR MARCA (INCLUYE SKECHERS Y OTRAS)
            ============================================================ */
-        function extractSkuFromEan13(code) {
-            const cleanCode = String(code).trim().replace(/\D/g, '');
-            if (cleanCode.length === 13) {
-                return cleanCode.substring(1, 8);
-            }
-            return cleanCode;
-        }
-
         function getProductBrand(item) {
             const cleanSku = String(item.sku || '').replace(/\D/g, '');
             const cached = productNameCache[cleanSku];
@@ -730,15 +787,16 @@
 
             if (cached && cached.brand) b = cached.brand.toLowerCase();
             else if (item.brand) b = item.brand.toLowerCase();
-            else b = String(item.title || '').toLowerCase();
+            else b = `${item.title || ''} ${item.category || ''}`.toLowerCase();
 
             if (b.includes('adidas')) return 'Adidas';
+            if (b.includes('skecher')) return 'Skechers';
             if (b.includes('north star')) return 'North Star';
             if (b.includes('bubblegummers')) return 'Bubblegummers';
             if (b.includes('weinbrenner')) return 'Weinbrenner';
             if (b.includes('power')) return 'Power';
             if (b.includes('bata')) return 'Bata';
-            
+
             return 'Otras';
         }
 
@@ -782,14 +840,14 @@
                 const category = item.category ? String(item.category).toLowerCase() : '';
 
                 const matchesQuery = !rawQuery ||
-                                     sku.includes(rawQuery) ||
-                                     sku.includes(extractedSku) ||
-                                     title.includes(rawQuery) ||
-                                     category.includes(rawQuery);
+                    sku.includes(rawQuery) ||
+                    (extractedSku && sku.includes(extractedSku)) ||
+                    title.includes(rawQuery) ||
+                    category.includes(rawQuery);
 
                 const itemBrand = getProductBrand(item);
                 const matchesBrand = selectedBrand === 'all' ||
-                                     itemBrand.toLowerCase() === selectedBrand.toLowerCase();
+                    itemBrand.toLowerCase() === selectedBrand.toLowerCase();
 
                 return matchesQuery && matchesBrand;
             });
@@ -804,7 +862,7 @@
         }
 
         /* ============================================================
-           LISTA DEL CATÁLOGO (PRECARGA MASIVA Y AGRUPACIÓN)
+           LISTA DEL CATÁLOGO
            ============================================================ */
         function renderCatalogList(items) {
             catalogList.innerHTML = '';
@@ -815,7 +873,6 @@
                 return;
             }
 
-            // Generador de tarjeta
             const createCard = (item) => {
                 const totalStock = item.sizes
                     ? Object.values(item.sizes).reduce((a, b) => a + Number(b), 0)
@@ -837,15 +894,15 @@
                         </div>
                         <div class="min-w-0">
                             <h4 class="bata-name ${hasCachedName ? 'is-resolved' : ''} text-xs font-black text-slate-900 truncate"
-                                data-sku="${cleanKey}">${displayTitle}</h4>
-                            <p class="text-[10px] font-mono text-slate-400">SKU: ${item.sku || '-'}</p>
+                                data-sku="${cleanKey}">${escapeHTML(displayTitle)}</h4>
+                            <p class="text-xs font-mono font-bold text-slate-600">SKU: ${escapeHTML(item.sku || '-')}</p>
                         </div>
                     </div>
                     <div class="text-right shrink-0">
-                        <span class="text-[9px] font-black px-2 py-0.5 rounded-full uppercase ${totalStock > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded-full uppercase ${totalStock > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
                             ${totalStock > 0 ? `${totalStock} prs` : 'Agotado'}
                         </span>
-                        <div class="text-xs font-black text-slate-900 mt-1">${item.price || ''}</div>
+                        <div class="text-xs font-black text-slate-900 mt-1">${escapeHTML(item.price || '')}</div>
                     </div>
                 `;
 
@@ -853,7 +910,6 @@
                 return div;
             };
 
-            // Agrupación
             if (selectedBrand === 'all') {
                 const groups = {};
                 items.forEach(item => {
@@ -865,7 +921,7 @@
                 Object.keys(groups).sort().forEach(brand => {
                     const header = document.createElement('div');
                     header.className = "text-[10px] font-black text-slate-400 uppercase tracking-widest mt-3 mb-1 px-1 flex justify-between items-center";
-                    header.innerHTML = `<span>${brand}</span> <span class="bg-slate-100 px-2 py-0.5 rounded text-[9px]">${groups[brand].length}</span>`;
+                    header.innerHTML = `<span>${escapeHTML(brand)}</span> <span class="bg-slate-100 px-2 py-0.5 rounded text-[9px]">${groups[brand].length}</span>`;
                     catalogList.appendChild(header);
 
                     groups[brand].forEach(item => {
@@ -878,11 +934,9 @@
                 });
             }
 
-            // 🔥 AQUI ESTÁ LA MAGIA: Precargamos TODOS los nombres/marcas en segundo plano
             prefetchAllCatalogNames(items);
         }
 
-        // Precarga masiva
         function prefetchAllCatalogNames(items) {
             items.forEach(item => {
                 const skuKey = String(item.sku || '').trim().replace(/\D/g, '');
@@ -891,9 +945,7 @@
                 const cached = productNameCache[skuKey];
                 if (cached && isCacheValid(cached)) return;
 
-                // Encolamos para que se consulte en paralelo
                 queueBataName(skuKey, (info) => {
-                    // Cuando llega la info, actualizamos el DOM si el elemento sigue visible
                     const el = catalogList.querySelector(`.bata-name[data-sku="${skuKey}"]`);
                     if (el && info && info.name) {
                         el.textContent = info.name;
@@ -922,7 +974,7 @@
         }
 
         /* ============================================================
-           IMAGEN
+           IMÁGENES
            ============================================================ */
         function handleImageError(imgElement) {
             imgElement.classList.add('hidden');
@@ -1045,28 +1097,26 @@
             }
 
             cardCategory.textContent = product.category || 'CALZADO';
-            cardCode.textContent = `SKU: ${product.sku}`;
+            cardCode.textContent = product.sku || '-';
             cardPrice.textContent = product.price || 'S/ 0.00';
             ageingTag.textContent = product.ageingDays ? `Antigüedad: ${product.ageingDays}` : 'Antigüedad: N/A';
-            
+
             const brandDetected = getProductBrand(product);
             cardBrand.textContent = `Marca: ${brandDetected}`;
 
             if (cached && cached.name) {
                 cardTitle.textContent = cached.name;
             } else {
-                cardTitle.innerHTML = `${product.title || 'Artículo ' + product.sku}
+                cardTitle.innerHTML = `${escapeHTML(product.title || 'Artículo ' + product.sku)}
                     <i class="fa-solid fa-spinner fa-spin text-[10px] text-slate-400 ml-1"></i>`;
 
                 queueBataName(cleanSku, (info) => {
                     if (currentMatchedProduct !== product) return;
                     if (info && info.name) {
                         cardTitle.textContent = info.name;
-                        
                         if (info.brand) {
                             cardBrand.textContent = `Marca: ${info.brand}`;
                         }
-
                         if (info.image && cardImage.dataset.fromBata !== 'true') {
                             applyBataImage(info.image, product);
                         }
@@ -1082,13 +1132,13 @@
             totalPairs.textContent = `${totalStock} prs`;
 
             if (totalStock <= 0) {
-                stockBadge.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black tracking-wider uppercase bg-red-100 text-red-700";
+                stockBadge.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider uppercase bg-red-100 text-red-700";
                 stockBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> AGOTADO`;
             } else if (totalStock < 3) {
-                stockBadge.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black tracking-wider uppercase bg-amber-100 text-amber-700";
+                stockBadge.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider uppercase bg-amber-100 text-amber-700";
                 stockBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> CRÍTICO`;
             } else {
-                stockBadge.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black tracking-wider uppercase bg-emerald-100 text-emerald-800";
+                stockBadge.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider uppercase bg-emerald-100 text-emerald-800";
                 stockBadge.innerHTML = `<i class="fa-solid fa-circle-check"></i> EN STOCK`;
             }
 
@@ -1121,7 +1171,7 @@
                     sizeBox.className = containerClass;
                     sizeBox.innerHTML = `
                         <span class="text-[8px] text-slate-400 font-bold uppercase">TALLA</span>
-                        <span class="${numberClass}">${size}</span>
+                        <span class="${numberClass}">${escapeHTML(size)}</span>
                         <span class="${badgeClass}">${count} ${count === 1 ? 'par' : 'prs'}</span>
                     `;
                     sizeGrid.appendChild(sizeBox);
@@ -1132,7 +1182,7 @@
         }
 
         /* ============================================================
-           MODAL IMAGEN
+           MODAL IMAGEN Y COPIADO
            ============================================================ */
         zoomImageBtn.addEventListener('click', () => {
             if (!currentMatchedProduct) return;
@@ -1158,7 +1208,7 @@
         });
 
         /* ============================================================
-           ESCÁNER
+           ESCÁNER NÍTIDO + VALIDACIÓN EAN-13
            ============================================================ */
         scanBtn.addEventListener('click', openScanner);
         centerScanNav.addEventListener('click', openScanner);
@@ -1167,6 +1217,7 @@
             if (!scannerModal.classList.contains('hidden')) return;
             scannerModal.classList.remove('hidden');
             document.body.style.overflow = 'hidden';
+            scannerFeedbackText.textContent = "Enfocando cámara...";
             history.pushState({ modalOpen: 'scanner' }, '');
             startCameraScanner();
         }
@@ -1175,7 +1226,7 @@
             if (history.state && history.state.modalOpen === 'scanner') {
                 history.back();
             } else {
-                stopCameraScanner(false);
+                stopCameraScanner();
             }
         });
 
@@ -1183,50 +1234,84 @@
             if (history.state && history.state.modalOpen === 'scanner') {
                 history.back();
             } else {
-                stopCameraScanner(false);
+                stopCameraScanner();
             }
             searchInput.focus();
         });
 
-        function startCameraScanner() {
-            if (!html5QrcodeScanner) {
-                html5QrcodeScanner = new Html5Qrcode("qr-reader");
+        function handleValidatedBarcode(decodedText) {
+            const digits = String(decodedText || '').trim().replace(/\D/g, '');
+            if (!isValidEan13(digits)) {
+                scannerFeedbackText.textContent = `Lectura inválida (${digits || '?'}) - mantén firme el código`;
+                return;
             }
 
-            const config = { fps: 20 };
+            playBeepSound();
+            if (navigator.vibrate) navigator.vibrate(70);
+
+            if (history.state && history.state.modalOpen === 'scanner') {
+                history.back();
+            } else {
+                stopCameraScanner();
+            }
+
+            const extractedSku = extractSkuFromEan13(digits);
+            searchInput.value = extractedSku;
+            clearBtn.classList.remove('hidden');
+            applyFilters();
+        }
+
+        function startCameraScanner() {
+            if (!html5QrcodeScanner) {
+                html5QrcodeScanner = new Html5Qrcode("qr-reader", {
+                    verbose: false,
+                    formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13]
+                });
+            }
+
+            const config = {
+                fps: 24,
+                aspectRatio: 1.777,
+                experimentalFeatures: {
+                    useBarCodeDetectorIfSupported: true
+                },
+                videoConstraints: {
+                    facingMode: "environment",
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                    focusMode: "continuous"
+                }
+            };
 
             html5QrcodeScanner.start(
                 { facingMode: "environment" },
                 config,
-                (decodedText) => {
-                    playBeepSound();
-                    if (history.state && history.state.modalOpen === 'scanner') {
-                        history.back();
-                    } else {
-                        stopCameraScanner(false);
-                    }
-
-                    const extractedSku = extractSkuFromEan13(decodedText);
-                    searchInput.value = extractedSku;
-                    clearBtn.classList.remove('hidden');
-                    applyFilters();
-                },
+                (decodedText) => handleValidatedBarcode(decodedText),
                 () => {}
             ).then(() => {
+                scannerFeedbackText.textContent = "Apunta al código EAN-13";
                 try {
                     const videoElement = document.querySelector("#qr-reader video");
                     if (videoElement && videoElement.srcObject) {
                         const stream = videoElement.srcObject;
                         activeStreamTrack = stream.getVideoTracks()[0];
+                        if (activeStreamTrack && activeStreamTrack.getCapabilities) {
+                            const caps = activeStreamTrack.getCapabilities();
+                            if (caps.focusMode && caps.focusMode.includes('continuous')) {
+                                activeStreamTrack.applyConstraints({
+                                    advanced: [{ focusMode: 'continuous' }]
+                                }).catch(() => {});
+                            }
+                        }
                     }
                 } catch (e) {}
-            }).catch(err => {
+            }).catch(() => {
                 showToast("Acceso denegado a la cámara", "error");
-                stopCameraScanner(false);
+                stopCameraScanner();
             });
         }
 
-        function stopCameraScanner(triggerHistoryBack = false) {
+        function stopCameraScanner() {
             if (html5QrcodeScanner && html5QrcodeScanner.isScanning) {
                 html5QrcodeScanner.stop().then(() => {
                     scannerModal.classList.add('hidden');
@@ -1245,9 +1330,9 @@
 
         function updateFlashIconUI() {
             if (isFlashOn) {
-                flashIcon.className = "fa-solid fa-bolt text-2xl text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.8)]";
+                flashIcon.className = "fa-solid fa-bolt text-xl text-amber-400";
             } else {
-                flashIcon.className = "fa-solid fa-bolt text-2xl text-white drop-shadow-md";
+                flashIcon.className = "fa-solid fa-bolt text-xl text-white";
             }
         }
 
@@ -1269,7 +1354,7 @@
         }
 
         /* ============================================================
-           SHAKE
+           SHAKE-TO-SCAN
            ============================================================ */
         function setupPreciseShake() {
             if (window.DeviceMotionEvent) {
@@ -1290,7 +1375,6 @@
                                     shakeCount = 0;
                                     lastShakeTime = now + 2000;
                                     if (navigator.vibrate) navigator.vibrate(100);
-                                    showToast("Doble sacudida: Abriendo escáner", "success");
                                     openScanner();
                                 }
                             } else {
@@ -1308,22 +1392,20 @@
         }
 
         /* ============================================================
-           VOZ
+           BÚSQUEDA POR VOZ NUMÉRICA (SOLO SKU)
            ============================================================ */
         if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             const recognition = new SpeechRecognition();
-            recognition.lang = 'es-ES';
+            recognition.lang = 'es-PE';
 
-            function toggleVoiceRecognition() {
+            voiceBtn.addEventListener('click', () => {
                 if (isRecordingVoice) {
                     recognition.stop();
                 } else {
                     recognition.start();
                 }
-            }
-
-            voiceBtn.addEventListener('click', toggleVoiceRecognition);
+            });
 
             recognition.onstart = () => {
                 isRecordingVoice = true;
@@ -1332,26 +1414,17 @@
             };
 
             recognition.onresult = (event) => {
-                let rawTranscript = event.results[0][0].transcript.toLowerCase();
+                const rawTranscript = event.results[0][0].transcript.toLowerCase();
+                const cleanTranscript = rawTranscript
+                    .replace(/buscar|código|codigo|sku|artículo|articulo/g, '')
+                    .replace(/\s+/g, '')
+                    .replace(/[^a-zA-Z0-9]/g, '');
 
-                if (rawTranscript.includes('escanear') || rawTranscript.includes('camara') || rawTranscript.includes('cámara')) {
-                    openScanner();
-                    return;
+                if (cleanTranscript) {
+                    searchInput.value = cleanTranscript;
+                    clearBtn.classList.remove('hidden');
+                    applyFilters();
                 }
-
-                let cleanedWords = rawTranscript
-                    .replace(/buscar/g, '')
-                    .replace(/código/g, '')
-                    .replace(/codigo/g, '')
-                    .replace(/sku/g, '')
-                    .replace(/artículo/g, '')
-                    .replace(/articulo/g, '');
-
-                let cleanTranscript = cleanedWords.replace(/\s+/g, '').replace(/[^a-zA-Z0-9]/g, '');
-
-                searchInput.value = cleanTranscript;
-                clearBtn.classList.remove('hidden');
-                applyFilters();
             };
 
             recognition.onend = () => {
@@ -1364,7 +1437,7 @@
         }
 
         /* ============================================================
-           TTS
+           AUDIO DE STOCK Y UTILIDADES
            ============================================================ */
         speakStockBtn.addEventListener('click', () => {
             if (!currentMatchedProduct) return;
@@ -1376,14 +1449,11 @@
 
             if ('speechSynthesis' in window) {
                 const utterance = new SpeechSynthesisUtterance(textToSpeak);
-                utterance.lang = 'es-ES';
+                utterance.lang = 'es-PE';
                 window.speechSynthesis.speak(utterance);
             }
         });
 
-        /* ============================================================
-           UTILIDADES
-           ============================================================ */
         function playBeepSound() {
             try {
                 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1396,7 +1466,7 @@
                 gainNode.connect(audioCtx.destination);
                 oscillator.start();
                 setTimeout(() => { oscillator.stop(); audioCtx.close(); }, 90);
-            } catch(e) {}
+            } catch (e) {}
         }
 
         function showToast(message, type = 'info') {
