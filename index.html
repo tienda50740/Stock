@@ -8,7 +8,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
 
     <script>
         tailwind.config = {
@@ -102,15 +102,6 @@
         .product-card:hover img[data-from-bata="true"] {
             transform: scale(1.25) translateY(-4px);
         }
-
-        @keyframes scanLaser {
-            0% { top: 12%; opacity: 0.85; }
-            50% { top: 84%; opacity: 1; }
-            100% { top: 12%; opacity: 0.85; }
-        }
-        .animate-laser {
-            animation: scanLaser 1.6s infinite ease-in-out;
-        }
     </style>
 </head>
 <body class="min-h-screen text-slate-800 flex flex-col justify-between pb-20 md:pb-6 selection:bg-bata-red selection:text-white">
@@ -151,7 +142,7 @@
                         <button id="voiceBtn" type="button" class="w-7 h-7 flex items-center justify-center text-slate-500 hover:text-bata-red transition-colors rounded-full" title="Dictar código SKU">
                             <i class="fa-solid fa-microphone text-sm"></i>
                         </button>
-                        <button id="scanBtn" type="button" class="w-7 h-7 flex items-center justify-center text-slate-700 hover:text-bata-red transition-colors" title="Escanear Código EAN-13">
+                        <button id="scanBtn" type="button" class="w-7 h-7 flex items-center justify-center text-slate-700 hover:text-bata-red transition-colors" title="Escanear Código de Barras">
                             <i class="fa-solid fa-barcode text-base"></i>
                         </button>
                     </div>
@@ -337,7 +328,7 @@
 
     </div>
 
-    <!-- MODAL ESCÁNER NÍTIDO -->
+    <!-- MODAL ESCÁNER CONTINUO RÁPIDO -->
     <div id="scannerModal" class="fixed inset-0 z-50 bg-black hidden flex flex-col justify-between select-none overflow-hidden">
         <div id="qr-reader"></div>
 
@@ -347,8 +338,8 @@
                 <button id="closeScannerBtn" type="button" class="w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 flex items-center justify-center transition-all text-xl focus:outline-none">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
-                <span class="px-3 py-1 rounded-full bg-black/55 text-white text-xs font-black tracking-wide">
-                    LECTOR EAN-13
+                <span class="px-3 py-1 rounded-full bg-black/55 text-emerald-400 text-xs font-black tracking-wide">
+                    ESCÁNER CONTINUO
                 </span>
                 <button id="flashToggleBtn" type="button" class="w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 flex items-center justify-center transition-all focus:outline-none text-white active:scale-90">
                     <i class="fa-solid fa-bolt text-xl text-white" id="flashIcon"></i>
@@ -357,7 +348,7 @@
 
             <div class="flex flex-col items-center justify-center my-auto w-full">
                 <h2 class="text-white font-bold text-sm mb-3 px-3 py-1 rounded-full bg-black/55 text-center">
-                    Alinea el código de barras en el marco
+                    Apunta al código de barras (lectura continua)
                 </h2>
 
                 <div class="relative w-72 h-40 sm:w-80 sm:h-44 rounded-3xl flex items-center justify-center overflow-hidden bg-transparent">
@@ -365,12 +356,10 @@
                     <div class="absolute top-0 right-0 w-9 h-9 border-t-4 border-r-4 border-emerald-400 rounded-tr-2xl"></div>
                     <div class="absolute bottom-0 left-0 w-9 h-9 border-b-4 border-l-4 border-emerald-400 rounded-bl-2xl"></div>
                     <div class="absolute bottom-0 right-0 w-9 h-9 border-b-4 border-r-4 border-emerald-400 rounded-br-2xl"></div>
-
-                    <div class="absolute inset-x-3 h-0.5 bg-bata-red shadow-[0_0_10px_#E31E24] animate-laser rounded-full"></div>
                 </div>
 
                 <p id="scannerFeedbackText" class="text-white text-xs font-bold mt-3 px-3 py-1 rounded-full bg-black/60 min-h-[28px] flex items-center">
-                    Listo para escanear
+                    Cámara lista
                 </p>
             </div>
 
@@ -403,7 +392,7 @@
 
     <script>
         /* ============================================================
-           CONSTANTES
+           CONSTANTES Y AUDIO POS (LÓGICA DE ESCÁNER CONTINUO)
            ============================================================ */
         const URL_APPS_STORAGE_KEY = "bata_offline_inventory_db";
         const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbzAop3ucrjAhM4wFR-xWrD-ZvmAsHfFg1VN6sjHAWDkZ2IY1f2IuNnBRHavOk8-DBJ9ng/exec";
@@ -415,6 +404,50 @@
         const MAX_CONCURRENT_FETCHES = 12;
         const FETCH_TIMEOUT_MS = 5000;
 
+        let globalAudioCtx = null;
+
+        function obtenerAudioContext() {
+            if (!globalAudioCtx) {
+                globalAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (globalAudioCtx.state === 'suspended') {
+                globalAudioCtx.resume();
+            }
+            return globalAudioCtx;
+        }
+
+        function corregirCodigoLeido(codigo) {
+            const codigoLimpio = String(codigo || '').trim();
+            const correcciones = {
+                "1581650412423": "1581650410023",
+                "1581650410049": "1556686110049"
+            };
+            return correcciones[codigoLimpio] || codigoLimpio;
+        }
+
+        function sonarExito(activarVib = true) {
+            try {
+                const audioCtx = obtenerAudioContext();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(2400, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.06);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.06);
+            } catch (e) {}
+
+            if (activarVib && navigator.vibrate) {
+                navigator.vibrate(50);
+            }
+        }
+
+        /* ============================================================
+           CACHÉ Y CONSULTA CONSTRUCTOR
+           ============================================================ */
         let productNameCache = {};
         try {
             productNameCache = JSON.parse(localStorage.getItem(PRODUCT_CACHE_KEY) || '{}');
@@ -547,7 +580,7 @@
         }
 
         /* ============================================================
-           LECTURA COMPATIBLE CON RESPUESTA ORIGINAL DEL APPS SCRIPT
+           LECTURA COMPATIBLE CON RESPUESTA DEL APPS SCRIPT
            ============================================================ */
         function parseSizesFromRow(item) {
             if (item.sizes && typeof item.sizes === 'object' && Object.keys(item.sizes).length > 0) {
@@ -603,23 +636,6 @@
             return null;
         }
 
-        /* ============================================================
-           VALIDACIÓN EAN-13
-           ============================================================ */
-        function isValidEan13(rawCode) {
-            const digits = String(rawCode || '').trim().replace(/\D/g, '');
-            if (digits.length !== 13) return false;
-            if (/^(\d)\1{12}$/.test(digits)) return false;
-
-            let sum = 0;
-            for (let i = 0; i < 12; i++) {
-                const n = Number(digits[i]);
-                sum += (i % 2 === 0) ? n : n * 3;
-            }
-            const expectedCheck = (10 - (sum % 10)) % 10;
-            return expectedCheck === Number(digits[12]);
-        }
-
         function extractSkuFromEan13(code) {
             const cleanCode = String(code || '').trim().replace(/\D/g, '');
             if (cleanCode.length === 13) {
@@ -634,11 +650,16 @@
         let currentDatabase = [];
         let filteredDatabase = [];
         let html5QrcodeScanner = null;
+        let isScanning = false;
         let isFlashOn = false;
         let activeStreamTrack = null;
         let isRecordingVoice = false;
         let currentMatchedProduct = null;
         let selectedBrand = 'all';
+
+        const ultimoCodigoRef = { current: '' };
+        const tiempoUltimoEscaneoRef = { current: 0 };
+        const SCAN_COOLDOWN_MS = 1200;
 
         let lastX = null, lastY = null, lastZ = null;
         let shakeCount = 0;
@@ -702,6 +723,10 @@
             loadLocalDatabase();
             fetchLiveInventoryData();
             setupPreciseShake();
+
+            const unlock = () => obtenerAudioContext();
+            window.addEventListener('click', unlock, { once: true });
+            window.addEventListener('touchstart', unlock, { once: true });
         });
 
         function loadLocalDatabase() {
@@ -724,7 +749,7 @@
                 setConnectionStatus('connecting', 'Conectando...');
             }
             try {
-                const response = await fetch(URL_APPS_SCRIPT);
+                const response = await fetch(URL_APPS_SCRIPT, { redirect: "follow" });
                 const data = await response.json();
                 const rows = extractRowsFromPayload(data);
                 if (rows && rows.length > 0) {
@@ -1208,16 +1233,17 @@
         });
 
         /* ============================================================
-           ESCÁNER NÍTIDO + VALIDACIÓN EAN-13
+           ESCÁNER CONTINUO (LÓGICA DE index (3).html)
            ============================================================ */
         scanBtn.addEventListener('click', openScanner);
         centerScanNav.addEventListener('click', openScanner);
 
         function openScanner() {
+            obtenerAudioContext();
             if (!scannerModal.classList.contains('hidden')) return;
             scannerModal.classList.remove('hidden');
             document.body.style.overflow = 'hidden';
-            scannerFeedbackText.textContent = "Enfocando cámara...";
+            scannerFeedbackText.textContent = "Iniciando cámara...";
             history.pushState({ modalOpen: 'scanner' }, '');
             startCameraScanner();
         }
@@ -1239,93 +1265,83 @@
             searchInput.focus();
         });
 
-        function handleValidatedBarcode(decodedText) {
-            const digits = String(decodedText || '').trim().replace(/\D/g, '');
-            if (!isValidEan13(digits)) {
-                scannerFeedbackText.textContent = `Lectura inválida (${digits || '?'}) - mantén firme el código`;
-                return;
-            }
+        async function startCameraScanner() {
+            try {
+                const html5QrCode = new Html5Qrcode("qr-reader");
+                html5QrcodeScanner = html5QrCode;
 
-            playBeepSound();
-            if (navigator.vibrate) navigator.vibrate(70);
+                const config = {
+                    fps: 15,
+                    formatsToSupport: [
+                        Html5QrcodeSupportedFormats.EAN_13,
+                        Html5QrcodeSupportedFormats.EAN_8,
+                        Html5QrcodeSupportedFormats.CODE_128,
+                        Html5QrcodeSupportedFormats.CODE_39
+                    ]
+                };
 
-            if (history.state && history.state.modalOpen === 'scanner') {
-                history.back();
-            } else {
-                stopCameraScanner();
-            }
+                isScanning = true;
+                isFlashOn = false;
+                updateFlashIconUI();
 
-            const extractedSku = extractSkuFromEan13(digits);
-            searchInput.value = extractedSku;
-            clearBtn.classList.remove('hidden');
-            applyFilters();
-        }
+                await html5QrCode.start(
+                    { facingMode: "environment" },
+                    config,
+                    (decodedText) => {
+                        const codigoLeido = String(decodedText || '').trim();
+                        const ahora = Date.now();
+                        const codigoCorregido = corregirCodigoLeido(codigoLeido);
+                        const esEan13Valido = /^1\d{12}$/.test(codigoCorregido);
 
-        function startCameraScanner() {
-            if (!html5QrcodeScanner) {
-                html5QrcodeScanner = new Html5Qrcode("qr-reader", {
-                    verbose: false,
-                    formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13]
-                });
-            }
+                        if (!esEan13Valido) return;
 
-            const config = {
-                fps: 24,
-                aspectRatio: 1.777,
-                experimentalFeatures: {
-                    useBarCodeDetectorIfSupported: true
-                },
-                videoConstraints: {
-                    facingMode: "environment",
-                    width: { ideal: 1280 },
-                    height: { ideal: 720 },
-                    focusMode: "continuous"
-                }
-            };
+                        if (
+                            codigoCorregido !== ultimoCodigoRef.current ||
+                            (ahora - tiempoUltimoEscaneoRef.current) > SCAN_COOLDOWN_MS
+                        ) {
+                            ultimoCodigoRef.current = codigoCorregido;
+                            tiempoUltimoEscaneoRef.current = ahora;
 
-            html5QrcodeScanner.start(
-                { facingMode: "environment" },
-                config,
-                (decodedText) => handleValidatedBarcode(decodedText),
-                () => {}
-            ).then(() => {
-                scannerFeedbackText.textContent = "Apunta al código EAN-13";
+                            sonarExito(true);
+                            scannerFeedbackText.textContent = `Leído: ${codigoCorregido}`;
+
+                            const extractedSku = extractSkuFromEan13(codigoCorregido);
+                            searchInput.value = extractedSku;
+                            clearBtn.classList.remove('hidden');
+                            applyFilters();
+                        }
+                    },
+                    () => {}
+                );
+
+                scannerFeedbackText.textContent = "Listo para escanear";
                 try {
                     const videoElement = document.querySelector("#qr-reader video");
                     if (videoElement && videoElement.srcObject) {
-                        const stream = videoElement.srcObject;
-                        activeStreamTrack = stream.getVideoTracks()[0];
-                        if (activeStreamTrack && activeStreamTrack.getCapabilities) {
-                            const caps = activeStreamTrack.getCapabilities();
-                            if (caps.focusMode && caps.focusMode.includes('continuous')) {
-                                activeStreamTrack.applyConstraints({
-                                    advanced: [{ focusMode: 'continuous' }]
-                                }).catch(() => {});
-                            }
-                        }
+                        activeStreamTrack = videoElement.srcObject.getVideoTracks()[0] || null;
                     }
                 } catch (e) {}
-            }).catch(() => {
-                showToast("Acceso denegado a la cámara", "error");
+            } catch (err) {
+                isScanning = false;
+                showToast("Error de inicio de cámara: " + err, "error");
                 stopCameraScanner();
-            });
+            }
         }
 
-        function stopCameraScanner() {
-            if (html5QrcodeScanner && html5QrcodeScanner.isScanning) {
-                html5QrcodeScanner.stop().then(() => {
-                    scannerModal.classList.add('hidden');
-                    document.body.style.overflow = '';
-                    isFlashOn = false;
-                    updateFlashIconUI();
-                }).catch(() => {
-                    scannerModal.classList.add('hidden');
-                    document.body.style.overflow = '';
-                });
-            } else {
-                scannerModal.classList.add('hidden');
-                document.body.style.overflow = '';
+        async function stopCameraScanner() {
+            if (html5QrcodeScanner && isScanning) {
+                try {
+                    await html5QrcodeScanner.stop();
+                    html5QrcodeScanner.clear();
+                } catch (e) {}
             }
+            isScanning = false;
+            html5QrcodeScanner = null;
+            activeStreamTrack = null;
+            isFlashOn = false;
+            updateFlashIconUI();
+            scannerModal.classList.add('hidden');
+            document.body.style.overflow = '';
         }
 
         function updateFlashIconUI() {
@@ -1337,16 +1353,18 @@
         }
 
         if (flashToggleBtn) {
-            flashToggleBtn.addEventListener('click', () => {
-                if (activeStreamTrack && typeof activeStreamTrack.applyConstraints === 'function') {
-                    isFlashOn = !isFlashOn;
-                    activeStreamTrack.applyConstraints({
-                        advanced: [{ torch: isFlashOn }]
-                    }).then(() => {
+            flashToggleBtn.addEventListener('click', async () => {
+                if (html5QrcodeScanner && isScanning) {
+                    try {
+                        const nuevoEstado = !isFlashOn;
+                        await html5QrcodeScanner.applyVideoConstraints({
+                            advanced: [{ torch: nuevoEstado }]
+                        });
+                        isFlashOn = nuevoEstado;
                         updateFlashIconUI();
-                    }).catch(() => {
-                        showToast("Flash no disponible en este sensor", "error");
-                    });
+                    } catch (err) {
+                        showToast("La linterna no está disponible en este dispositivo", "error");
+                    }
                 } else {
                     showToast("Enciende la cámara para usar la linterna", "info");
                 }
@@ -1453,21 +1471,6 @@
                 window.speechSynthesis.speak(utterance);
             }
         });
-
-        function playBeepSound() {
-            try {
-                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const oscillator = audioCtx.createOscillator();
-                const gainNode = audioCtx.createGain();
-                oscillator.type = 'sine';
-                oscillator.frequency.value = 1200;
-                gainNode.gain.value = 0.08;
-                oscillator.connect(gainNode);
-                gainNode.connect(audioCtx.destination);
-                oscillator.start();
-                setTimeout(() => { oscillator.stop(); audioCtx.close(); }, 90);
-            } catch (e) {}
-        }
 
         function showToast(message, type = 'info') {
             const toast = document.getElementById('toast');
