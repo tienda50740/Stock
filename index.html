@@ -102,6 +102,16 @@
         .product-card:hover img[data-from-bata="true"] {
             transform: scale(1.25) translateY(-4px);
         }
+
+        #zoomStage {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #modalPreviewImage {
+            transform-origin: center center;
+            will-change: transform;
+        }
     </style>
 </head>
 <body class="min-h-screen text-slate-800 flex flex-col justify-between pb-20 md:pb-6 selection:bg-bata-red selection:text-white">
@@ -131,7 +141,7 @@
                 <div class="relative flex-1 flex items-center">
                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-slate-400 text-sm pointer-events-none"></i>
                     <input type="text" id="searchInput"
-                        placeholder="Buscar SKU, EAN-13, categoría, modelo..."
+                        placeholder="Buscar SKU, EAN-13, categoría (doble toque = voz)..."
                         autocomplete="off"
                         class="w-full pl-10 pr-24 py-2.5 text-sm font-semibold bg-slate-100/80 focus:bg-white border border-transparent focus:border-bata-red rounded-full outline-none transition-all text-slate-900 placeholder:text-slate-400 placeholder:font-normal">
 
@@ -231,8 +241,8 @@
                         <div class="p-4 sm:p-5 border-b border-slate-100">
                             <div class="grid grid-cols-12 gap-3 sm:gap-4 items-center">
 
-                                <div class="col-span-5 flex justify-center">
-                                    <div class="photo-stage relative w-36 h-36 sm:w-52 sm:h-52 rounded-2xl border border-slate-200/50 flex items-center justify-center p-2 sm:p-3 group overflow-hidden">
+                                <div class="col-span-5 flex flex-col items-center gap-2">
+                                    <div id="cardPhotoBox" class="photo-stage relative w-36 h-36 sm:w-52 sm:h-52 rounded-2xl border border-slate-200/50 flex items-center justify-center p-2 sm:p-3 group overflow-hidden cursor-pointer">
                                         <img id="cardImage" src="" alt="Producto" class="img-product max-w-full max-h-full object-contain" onerror="handleImageError(this)">
 
                                         <div id="imageFallback" class="hidden absolute inset-0 text-slate-400 flex flex-col items-center justify-center p-2 text-center bg-slate-50">
@@ -240,10 +250,17 @@
                                             <span class="text-[9px] uppercase font-bold text-slate-400">Sin Imagen</span>
                                         </div>
 
+                                        <span id="photoCounterBadge" class="hidden absolute top-2 left-2 bg-slate-900/75 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full z-10">
+                                            1/1
+                                        </span>
+
                                         <button id="zoomImageBtn" type="button" class="absolute bottom-2 right-2 bg-slate-900/80 hover:bg-bata-red text-white w-7 h-7 rounded-full flex items-center justify-center text-xs transition-all shadow-md z-10">
                                             <i class="fa-solid fa-expand"></i>
                                         </button>
                                     </div>
+
+                                    <!-- MINIATURAS DE FOTOS ADICIONALES SI EXISTEN -->
+                                    <div id="cardThumbsRow" class="hidden flex items-center justify-center gap-1.5 flex-wrap max-w-[160px] sm:max-w-[210px]"></div>
                                 </div>
 
                                 <div class="col-span-7 flex flex-col justify-between space-y-2.5 sm:space-y-3">
@@ -304,8 +321,8 @@
 
         </main>
 
-        <!-- BARRA INFERIOR COMPACTA -->
-        <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-40 shadow-nav px-4 py-1.5 md:hidden">
+        <!-- BARRA INFERIOR COMPACTA (MANTENER PRESIONADO = DICTAR VOZ) -->
+        <nav id="bottomNavBar" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-40 shadow-nav px-4 py-1.5 md:hidden">
             <div class="max-w-md mx-auto flex justify-around items-center text-slate-500 text-[10px] font-bold">
                 <button id="navResetBtn" type="button" class="flex-1 flex flex-col items-center py-1 text-bata-red">
                     <i class="fa-solid fa-house text-base mb-0.5"></i>
@@ -319,68 +336,106 @@
                     <span class="text-bata-red font-black mt-0.5">Escanear</span>
                 </button>
 
-                <button id="navSyncBtn" type="button" class="flex-1 flex flex-col items-center py-1 hover:text-slate-900 transition-colors">
-                    <i class="fa-solid fa-rotate text-base mb-0.5"></i>
-                    <span>Actualizar</span>
+                <button id="navVoiceBtn" type="button" class="flex-1 flex flex-col items-center py-1 hover:text-bata-red transition-colors">
+                    <i class="fa-solid fa-microphone text-base mb-0.5"></i>
+                    <span>Dictar</span>
                 </button>
             </div>
         </nav>
 
     </div>
 
-    <!-- MODAL ESCÁNER CONTINUO RÁPIDO -->
-    <div id="scannerModal" class="fixed inset-0 z-50 bg-black hidden flex flex-col justify-between select-none overflow-hidden">
+    <!-- MODAL ESCÁNER ÚNICO (ESTILO NEUTRO GRIS/BLANCO) -->
+    <div id="scannerModal" class="fixed inset-0 z-50 bg-neutral-900 hidden flex flex-col justify-between select-none overflow-hidden">
         <div id="qr-reader"></div>
 
-        <div class="relative z-10 flex flex-col justify-between h-full w-full p-4 pointer-events-none">
+        <div class="relative z-10 flex flex-col justify-between h-full w-full p-5 pointer-events-none">
 
             <div class="w-full flex items-center justify-between text-white pt-2 px-1 pointer-events-auto">
-                <button id="closeScannerBtn" type="button" class="w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 flex items-center justify-center transition-all text-xl focus:outline-none">
+                <button id="closeScannerBtn" type="button" class="w-11 h-11 rounded-full bg-black/35 hover:bg-black/60 border border-white/25 flex items-center justify-center transition-all text-xl focus:outline-none">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
-                <span class="px-3 py-1 rounded-full bg-black/55 text-emerald-400 text-xs font-black tracking-wide">
-                    ESCÁNER CONTINUO
+                <span class="px-3.5 py-1 rounded-full bg-black/35 border border-white/20 text-white/90 text-xs font-bold tracking-wide">
+                    Lector EAN-13
                 </span>
-                <button id="flashToggleBtn" type="button" class="w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 flex items-center justify-center transition-all focus:outline-none text-white active:scale-90">
-                    <i class="fa-solid fa-bolt text-xl text-white" id="flashIcon"></i>
+                <button id="flashToggleBtn" type="button" class="w-11 h-11 rounded-full bg-black/35 hover:bg-black/60 border border-white/25 flex items-center justify-center transition-all focus:outline-none text-white active:scale-90">
+                    <i class="fa-solid fa-bolt text-lg text-white" id="flashIcon"></i>
                 </button>
             </div>
 
             <div class="flex flex-col items-center justify-center my-auto w-full">
-                <h2 class="text-white font-bold text-sm mb-3 px-3 py-1 rounded-full bg-black/55 text-center">
-                    Apunta al código de barras (lectura continua)
+                <h2 class="text-white font-bold text-base mb-5 drop-shadow text-center">
+                    Escanea el código de barras
                 </h2>
 
-                <div class="relative w-72 h-40 sm:w-80 sm:h-44 rounded-3xl flex items-center justify-center overflow-hidden bg-transparent">
-                    <div class="absolute top-0 left-0 w-9 h-9 border-t-4 border-l-4 border-emerald-400 rounded-tl-2xl"></div>
-                    <div class="absolute top-0 right-0 w-9 h-9 border-t-4 border-r-4 border-emerald-400 rounded-tr-2xl"></div>
-                    <div class="absolute bottom-0 left-0 w-9 h-9 border-b-4 border-l-4 border-emerald-400 rounded-bl-2xl"></div>
-                    <div class="absolute bottom-0 right-0 w-9 h-9 border-b-4 border-r-4 border-emerald-400 rounded-br-2xl"></div>
+                <!-- MARCO LIMPIO ESTILO FALABELLA (GRIS/BLANCO TRANSLÚCIDO, SIN INTERFERENCIA) -->
+                <div class="relative w-72 h-40 sm:w-80 sm:h-44 rounded-3xl bg-white/10 backdrop-blur-[1px] flex items-center justify-center overflow-hidden">
+                    <div class="absolute top-0 left-0 w-9 h-9 border-t-[4px] border-l-[4px] border-white/90 rounded-tl-3xl"></div>
+                    <div class="absolute top-0 right-0 w-9 h-9 border-t-[4px] border-r-[4px] border-white/90 rounded-tr-3xl"></div>
+                    <div class="absolute bottom-0 left-0 w-9 h-9 border-b-[4px] border-l-[4px] border-white/90 rounded-bl-3xl"></div>
+                    <div class="absolute bottom-0 right-0 w-9 h-9 border-b-[4px] border-r-[4px] border-white/90 rounded-br-3xl"></div>
+
+                    <!-- Barras guía sutiles translúcidas -->
+                    <div class="flex items-center justify-center gap-1.5 opacity-30">
+                        <span class="w-1 h-16 bg-white rounded-full"></span>
+                        <span class="w-2 h-16 bg-white rounded-full"></span>
+                        <span class="w-0.5 h-16 bg-white rounded-full"></span>
+                        <span class="w-1.5 h-16 bg-white rounded-full"></span>
+                        <span class="w-1 h-16 bg-white rounded-full"></span>
+                        <span class="w-2.5 h-16 bg-white rounded-full"></span>
+                        <span class="w-1 h-16 bg-white rounded-full"></span>
+                        <span class="w-1.5 h-16 bg-white rounded-full"></span>
+                        <span class="w-0.5 h-16 bg-white rounded-full"></span>
+                        <span class="w-2 h-16 bg-white rounded-full"></span>
+                        <span class="w-1 h-16 bg-white rounded-full"></span>
+                    </div>
                 </div>
 
-                <p id="scannerFeedbackText" class="text-white text-xs font-bold mt-3 px-3 py-1 rounded-full bg-black/60 min-h-[28px] flex items-center">
-                    Cámara lista
+                <p id="scannerFeedbackText" class="text-white/90 text-xs font-semibold mt-4 px-3.5 py-1 rounded-full bg-black/40 border border-white/15 min-h-[28px] flex items-center">
+                    Listo para escanear
                 </p>
             </div>
 
             <div class="w-full flex justify-center pb-6 pointer-events-auto">
-                <button id="manualInputBtn" type="button" class="w-full max-w-xs py-3 px-6 border border-white/75 bg-black/60 text-white font-bold rounded-full shadow-lg text-center hover:bg-black/80 active:scale-95 transition-all text-xs sm:text-sm">
+                <button id="manualInputBtn" type="button" class="w-full max-w-xs py-3 px-6 border-2 border-white/80 bg-neutral-800/75 text-white font-bold rounded-full shadow-lg text-center hover:bg-neutral-800 active:scale-95 transition-all text-xs sm:text-sm">
                     Ingresar código manualmente
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL AMPLIACIÓN FOTO -->
-    <div id="imageModal" class="hidden fixed inset-0 z-50 bg-slate-900/90 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="relative max-w-lg w-full bg-white rounded-3xl p-4 shadow-2xl flex flex-col items-center">
-            <button id="closeImageModalBtn" type="button" class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-800 text-white hover:bg-bata-red flex items-center justify-center text-xs shadow-md border-2 border-white">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-            <div class="photo-stage rounded-2xl w-full h-72 flex items-center justify-center overflow-hidden p-4 border border-slate-100">
-                <img id="modalPreviewImage" src="" alt="Preview" class="max-w-full max-h-full object-contain img-product">
+    <!-- MODAL GALERÍA + ZOOM CON GESTOS -->
+    <div id="imageModal" class="hidden fixed inset-0 z-50 bg-neutral-950/95 backdrop-blur-sm flex flex-col justify-between p-4">
+        <div class="flex items-center justify-between text-white pt-1">
+            <span id="modalPhotoCounter" class="text-xs font-bold bg-white/10 px-3 py-1 rounded-full">Foto 1 / 1</span>
+            <div class="flex items-center gap-2">
+                <button id="resetZoomBtn" type="button" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold">
+                    100%
+                </button>
+                <button id="closeImageModalBtn" type="button" class="w-9 h-9 rounded-full bg-white/15 hover:bg-bata-red text-white flex items-center justify-center text-sm">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
-            <p id="modalImageCaption" class="text-xs font-extrabold text-slate-800 mt-3 text-center bg-slate-100 px-3 py-1.5 rounded-xl">-</p>
+        </div>
+
+        <div id="zoomStage" class="relative flex-1 my-3 rounded-3xl bg-white overflow-hidden flex items-center justify-center">
+            <img id="modalPreviewImage" src="" alt="Preview" class="max-w-full max-h-full object-contain select-none pointer-events-none">
+
+            <button id="prevPhotoBtn" type="button" class="hidden absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/75 text-white flex items-center justify-center shadow-lg active:scale-90">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <button id="nextPhotoBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/75 text-white flex items-center justify-center shadow-lg active:scale-90">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+
+            <span class="absolute bottom-2.5 right-3 text-[10px] font-bold text-slate-400 bg-slate-100/90 px-2.5 py-0.5 rounded-full pointer-events-none">
+                Pellizca o doble toque para zoom
+            </span>
+        </div>
+
+        <div class="flex flex-col items-center gap-2 pb-2">
+            <div id="modalThumbsRow" class="hidden flex items-center justify-center gap-2 overflow-x-auto max-w-full py-1"></div>
+            <p id="modalImageCaption" class="text-xs font-bold text-white/90 text-center bg-white/10 px-4 py-1.5 rounded-xl max-w-md truncate">-</p>
         </div>
     </div>
 
@@ -392,7 +447,7 @@
 
     <script>
         /* ============================================================
-           CONSTANTES Y AUDIO POS (LÓGICA DE ESCÁNER CONTINUO)
+           CONSTANTES Y AUDIO POS
            ============================================================ */
         const URL_APPS_STORAGE_KEY = "bata_offline_inventory_db";
         const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbzAop3ucrjAhM4wFR-xWrD-ZvmAsHfFg1VN6sjHAWDkZ2IY1f2IuNnBRHavOk8-DBJ9ng/exec";
@@ -645,21 +700,132 @@
         }
 
         /* ============================================================
+           GALERÍA MULTI-FOTO (_1, _2, _3, _4, _5) Y ZOOM TÁCTIL
+           ============================================================ */
+        let currentProductPhotos = [];
+        let currentPhotoIndex = 0;
+
+        function buildCandidateImageUrls(baseUrl, isBataUrl) {
+            if (!baseUrl) return [];
+            const candidates = [baseUrl];
+
+            // Detecta patrón _1.jpg / _1.JPG (con o sin query ?sw=480)
+            const match = baseUrl.match(/^(.*_)1(\.(?:jpg|jpeg|png|webp))(\?.*)?$/i);
+            if (match) {
+                const [, prefix, ext, query = ''] = match;
+                for (let idx = 2; idx <= 5; idx++) {
+                    candidates.push(`${prefix}${idx}${ext}${query}`);
+                }
+            }
+            return candidates;
+        }
+
+        function probeImageExists(url) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                const timer = setTimeout(() => {
+                    img.src = '';
+                    resolve(false);
+                }, 3500);
+                img.onload = () => {
+                    clearTimeout(timer);
+                    resolve(img.naturalWidth > 10 && img.naturalHeight > 10);
+                };
+                img.onerror = () => {
+                    clearTimeout(timer);
+                    resolve(false);
+                };
+                img.src = url;
+            });
+        }
+
+        async function discoverProductGallery(baseUrl, isBata, productRef) {
+            currentProductPhotos = [{ url: baseUrl, isBata }];
+            currentPhotoIndex = 0;
+            renderGalleryIndicators();
+
+            const candidates = buildCandidateImageUrls(baseUrl, isBata).slice(1);
+            if (!candidates.length) return;
+
+            for (const candidateUrl of candidates) {
+                if (currentMatchedProduct !== productRef) return;
+                const ok = await probeImageExists(candidateUrl);
+                if (!ok) break; // Si no existe _2, no seguimos buscando _3, _4...
+                if (currentMatchedProduct !== productRef) return;
+                currentProductPhotos.push({ url: candidateUrl, isBata });
+                renderGalleryIndicators();
+            }
+        }
+
+        function selectGalleryPhoto(index) {
+            if (!currentProductPhotos.length) return;
+            currentPhotoIndex = (index + currentProductPhotos.length) % currentProductPhotos.length;
+            const photo = currentProductPhotos[currentPhotoIndex];
+
+            cardImage.classList.remove('hidden');
+            imageFallback.classList.add('hidden');
+            if (photo.isBata) {
+                cardImage.dataset.fromBata = 'true';
+                cardImage.removeAttribute('crossorigin');
+                cardImage.onload = null;
+            } else {
+                delete cardImage.dataset.fromBata;
+            }
+            cardImage.src = photo.url;
+
+            renderGalleryIndicators();
+            if (!imageModal.classList.contains('hidden')) {
+                modalPreviewImage.src = photo.url;
+                resetZoomTransform();
+                updateModalGalleryUI();
+            }
+        }
+
+        function renderGalleryIndicators() {
+            const total = currentProductPhotos.length;
+            const counterBadge = document.getElementById('photoCounterBadge');
+            const thumbsRow = document.getElementById('cardThumbsRow');
+
+            if (total <= 1) {
+                counterBadge.classList.add('hidden');
+                thumbsRow.classList.add('hidden');
+                thumbsRow.innerHTML = '';
+                return;
+            }
+
+            counterBadge.textContent = `${currentPhotoIndex + 1}/${total}`;
+            counterBadge.classList.remove('hidden');
+            thumbsRow.classList.remove('hidden');
+            thumbsRow.innerHTML = '';
+
+            currentProductPhotos.forEach((p, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-8 h-8 rounded-lg border overflow-hidden p-0.5 bg-white transition-all ${
+                    idx === currentPhotoIndex ? 'border-bata-red ring-2 ring-bata-red/30 scale-105' : 'border-slate-200 opacity-70 hover:opacity-100'
+                }`;
+                btn.innerHTML = `<img src="${p.url}" alt="Vista ${idx + 1}" class="w-full h-full object-contain">`;
+                btn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    selectGalleryPhoto(idx);
+                });
+                thumbsRow.appendChild(btn);
+            });
+        }
+
+        /* ============================================================
            ESTADO GLOBAL
            ============================================================ */
         let currentDatabase = [];
         let filteredDatabase = [];
         let html5QrcodeScanner = null;
         let isScanning = false;
+        let scanResolved = false;
         let isFlashOn = false;
-        let activeStreamTrack = null;
         let isRecordingVoice = false;
+        let recognitionInstance = null;
         let currentMatchedProduct = null;
         let selectedBrand = 'all';
-
-        const ultimoCodigoRef = { current: '' };
-        const tiempoUltimoEscaneoRef = { current: 0 };
-        const SCAN_COOLDOWN_MS = 1200;
 
         let lastX = null, lastY = null, lastZ = null;
         let shakeCount = 0;
@@ -671,6 +837,7 @@
         const voiceStatus = document.getElementById('voiceStatus');
         const scanBtn = document.getElementById('scanBtn');
         const centerScanNav = document.getElementById('centerScanNav');
+        const navVoiceBtn = document.getElementById('navVoiceBtn');
         const catalogList = document.getElementById('catalogList');
         const resultsCountBadge = document.getElementById('resultsCountBadge');
 
@@ -689,6 +856,7 @@
         const cardImage = document.getElementById('cardImage');
         const imageFallback = document.getElementById('imageFallback');
         const zoomImageBtn = document.getElementById('zoomImageBtn');
+        const cardPhotoBox = document.getElementById('cardPhotoBox');
 
         const statusBadge = document.getElementById('statusBadge');
         const statusText = document.getElementById('statusText');
@@ -705,8 +873,14 @@
         const speakStockBtn = document.getElementById('speakStockBtn');
         const copyCodeBtn = document.getElementById('copyCodeBtn');
         const imageModal = document.getElementById('imageModal');
+        const zoomStage = document.getElementById('zoomStage');
         const modalPreviewImage = document.getElementById('modalPreviewImage');
         const modalImageCaption = document.getElementById('modalImageCaption');
+        const modalPhotoCounter = document.getElementById('modalPhotoCounter');
+        const modalThumbsRow = document.getElementById('modalThumbsRow');
+        const prevPhotoBtn = document.getElementById('prevPhotoBtn');
+        const nextPhotoBtn = document.getElementById('nextPhotoBtn');
+        const resetZoomBtn = document.getElementById('resetZoomBtn');
         const closeImageModalBtn = document.getElementById('closeImageModalBtn');
 
         window.addEventListener('popstate', () => {
@@ -723,10 +897,18 @@
             loadLocalDatabase();
             fetchLiveInventoryData();
             setupPreciseShake();
+            setupZoomGestures();
+            setupQuickVoiceTriggers();
 
             const unlock = () => obtenerAudioContext();
             window.addEventListener('click', unlock, { once: true });
             window.addEventListener('touchstart', unlock, { once: true });
+
+            // Acceso directo por URL (?mic=1)
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('mic') === '1') {
+                setTimeout(() => startVoiceRecognition(), 400);
+            }
         });
 
         function loadLocalDatabase() {
@@ -795,7 +977,6 @@
         }
 
         refreshDataBtn.addEventListener('click', triggerRefresh);
-        document.getElementById('navSyncBtn').addEventListener('click', triggerRefresh);
         document.getElementById('navResetBtn').addEventListener('click', () => {
             searchInput.value = '';
             clearBtn.classList.add('hidden');
@@ -931,7 +1112,10 @@
                     </div>
                 `;
 
-                div.addEventListener('click', () => renderProductCard(item));
+                div.addEventListener('click', () => {
+                    renderProductCard(item);
+                    document.getElementById('detailSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
                 return div;
             };
 
@@ -1080,6 +1264,7 @@
                 applyLocalImage(product);
             };
             cardImage.src = bataUrl;
+            discoverProductGallery(bataUrl, true, product);
         }
 
         function applyLocalImage(product) {
@@ -1102,6 +1287,7 @@
             cardImage.classList.remove('hidden');
             imageFallback.classList.add('hidden');
             cardImage.src = imageUrl;
+            discoverProductGallery(originalImageUrl, false, product);
         }
 
         /* ============================================================
@@ -1207,19 +1393,155 @@
         }
 
         /* ============================================================
-           MODAL IMAGEN Y COPIADO
+           MODAL DE GALERÍA Y ZOOM TÁCTIL (PINCH + PAN + DOBLE TOQUE)
            ============================================================ */
-        zoomImageBtn.addEventListener('click', () => {
+        let zoomScale = 1;
+        let zoomX = 0;
+        let zoomY = 0;
+        let pinchStartDist = 0;
+        let pinchStartScale = 1;
+        let panStartX = 0;
+        let panStartY = 0;
+        let isPanning = false;
+        let lastTapTime = 0;
+
+        function applyZoomTransform() {
+            modalPreviewImage.style.transform = `translate(${zoomX}px, ${zoomY}px) scale(${zoomScale})`;
+            resetZoomBtn.textContent = `${Math.round(zoomScale * 100)}%`;
+        }
+
+        function resetZoomTransform() {
+            zoomScale = 1;
+            zoomX = 0;
+            zoomY = 0;
+            applyZoomTransform();
+        }
+
+        function openImageZoomModal() {
             if (!currentMatchedProduct) return;
             const src = cardImage.src;
-            if (src && !cardImage.classList.contains('hidden')) {
-                modalPreviewImage.src = src;
-                modalPreviewImage.dataset.fromBata = cardImage.dataset.fromBata;
-                modalImageCaption.textContent = `${cardTitle.textContent || 'SKU: ' + currentMatchedProduct.sku}`;
-                imageModal.classList.remove('hidden');
-                history.pushState({ modalOpen: 'image' }, '');
+            if (!src || cardImage.classList.contains('hidden')) return;
+
+            if (!currentProductPhotos.length) {
+                currentProductPhotos = [{ url: src, isBata: cardImage.dataset.fromBata === 'true' }];
+                currentPhotoIndex = 0;
             }
+
+            modalPreviewImage.src = currentProductPhotos[currentPhotoIndex]?.url || src;
+            modalImageCaption.textContent = `${cardTitle.textContent || 'SKU: ' + currentMatchedProduct.sku}`;
+            resetZoomTransform();
+            updateModalGalleryUI();
+
+            imageModal.classList.remove('hidden');
+            history.pushState({ modalOpen: 'image' }, '');
+        }
+
+        function updateModalGalleryUI() {
+            const total = currentProductPhotos.length;
+            modalPhotoCounter.textContent = `Foto ${currentPhotoIndex + 1} / ${total}`;
+
+            if (total > 1) {
+                prevPhotoBtn.classList.remove('hidden');
+                nextPhotoBtn.classList.remove('hidden');
+                modalThumbsRow.classList.remove('hidden');
+                modalThumbsRow.innerHTML = '';
+
+                currentProductPhotos.forEach((p, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `w-12 h-12 rounded-xl border-2 overflow-hidden p-1 bg-white shrink-0 transition-all ${
+                        idx === currentPhotoIndex ? 'border-bata-red scale-105' : 'border-white/25 opacity-65'
+                    }`;
+                    btn.innerHTML = `<img src="${p.url}" alt="Miniatura ${idx + 1}" class="w-full h-full object-contain">`;
+                    btn.addEventListener('click', () => selectGalleryPhoto(idx));
+                    modalThumbsRow.appendChild(btn);
+                });
+            } else {
+                prevPhotoBtn.classList.add('hidden');
+                nextPhotoBtn.classList.add('hidden');
+                modalThumbsRow.classList.add('hidden');
+                modalThumbsRow.innerHTML = '';
+            }
+        }
+
+        function setupZoomGestures() {
+            const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+            zoomStage.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 2) {
+                    isPanning = false;
+                    pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+                    pinchStartScale = zoomScale;
+                } else if (e.touches.length === 1) {
+                    const now = Date.now();
+                    if (now - lastTapTime < 280) {
+                        // Doble toque alterna 1x <-> 2.5x
+                        if (zoomScale > 1.1) {
+                            resetZoomTransform();
+                        } else {
+                            zoomScale = 2.5;
+                            zoomX = 0;
+                            zoomY = 0;
+                            applyZoomTransform();
+                        }
+                        lastTapTime = 0;
+                        return;
+                    }
+                    lastTapTime = now;
+
+                    if (zoomScale > 1) {
+                        isPanning = true;
+                        panStartX = e.touches[0].clientX - zoomX;
+                        panStartY = e.touches[0].clientY - zoomY;
+                    }
+                }
+            }, { passive: true });
+
+            zoomStage.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 2 && pinchStartDist > 0) {
+                    const dist = getTouchDist(e.touches[0], e.touches[1]);
+                    zoomScale = Math.min(4.5, Math.max(1, pinchStartScale * (dist / pinchStartDist)));
+                    if (zoomScale === 1) {
+                        zoomX = 0;
+                        zoomY = 0;
+                    }
+                    applyZoomTransform();
+                } else if (e.touches.length === 1 && isPanning && zoomScale > 1) {
+                    zoomX = e.touches[0].clientX - panStartX;
+                    zoomY = e.touches[0].clientY - panStartY;
+                    applyZoomTransform();
+                }
+            }, { passive: true });
+
+            zoomStage.addEventListener('touchend', () => {
+                isPanning = false;
+                pinchStartDist = 0;
+            }, { passive: true });
+
+            // Rueda del ratón en escritorio
+            zoomStage.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const delta = e.deltaY < 0 ? 0.25 : -0.25;
+                zoomScale = Math.min(4.5, Math.max(1, zoomScale + delta));
+                if (zoomScale === 1) { zoomX = 0; zoomY = 0; }
+                applyZoomTransform();
+            }, { passive: false });
+        }
+
+        zoomImageBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openImageZoomModal();
         });
+        cardPhotoBox.addEventListener('click', openImageZoomModal);
+        prevPhotoBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectGalleryPhoto(currentPhotoIndex - 1);
+        });
+        nextPhotoBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectGalleryPhoto(currentPhotoIndex + 1);
+        });
+        resetZoomBtn.addEventListener('click', resetZoomTransform);
 
         closeImageModalBtn.addEventListener('click', () => {
             imageModal.classList.add('hidden');
@@ -1233,7 +1555,7 @@
         });
 
         /* ============================================================
-           ESCÁNER CONTINUO (LÓGICA DE index (3).html)
+           ESCÁNER DE DISPARO ÚNICO RÁPIDO (CIERRA AL LEER)
            ============================================================ */
         scanBtn.addEventListener('click', openScanner);
         centerScanNav.addEventListener('click', openScanner);
@@ -1241,6 +1563,7 @@
         function openScanner() {
             obtenerAudioContext();
             if (!scannerModal.classList.contains('hidden')) return;
+            scanResolved = false;
             scannerModal.classList.remove('hidden');
             document.body.style.overflow = 'hidden';
             scannerFeedbackText.textContent = "Iniciando cámara...";
@@ -1288,39 +1611,38 @@
                     { facingMode: "environment" },
                     config,
                     (decodedText) => {
+                        if (scanResolved) return;
                         const codigoLeido = String(decodedText || '').trim();
-                        const ahora = Date.now();
                         const codigoCorregido = corregirCodigoLeido(codigoLeido);
                         const esEan13Valido = /^1\d{12}$/.test(codigoCorregido);
 
                         if (!esEan13Valido) return;
 
-                        if (
-                            codigoCorregido !== ultimoCodigoRef.current ||
-                            (ahora - tiempoUltimoEscaneoRef.current) > SCAN_COOLDOWN_MS
-                        ) {
-                            ultimoCodigoRef.current = codigoCorregido;
-                            tiempoUltimoEscaneoRef.current = ahora;
+                        scanResolved = true;
+                        sonarExito(true);
+                        scannerFeedbackText.textContent = `Código leído: ${codigoCorregido}`;
 
-                            sonarExito(true);
-                            scannerFeedbackText.textContent = `Leído: ${codigoCorregido}`;
+                        const extractedSku = extractSkuFromEan13(codigoCorregido);
 
-                            const extractedSku = extractSkuFromEan13(codigoCorregido);
-                            searchInput.value = extractedSku;
-                            clearBtn.classList.remove('hidden');
-                            applyFilters();
+                        if (history.state && history.state.modalOpen === 'scanner') {
+                            history.back();
+                        } else {
+                            stopCameraScanner();
+                        }
+
+                        searchInput.value = extractedSku;
+                        clearBtn.classList.remove('hidden');
+                        applyFilters();
+
+                        if (filteredDatabase.length > 0) {
+                            renderProductCard(filteredDatabase[0]);
+                            document.getElementById('detailSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
                         }
                     },
                     () => {}
                 );
 
-                scannerFeedbackText.textContent = "Listo para escanear";
-                try {
-                    const videoElement = document.querySelector("#qr-reader video");
-                    if (videoElement && videoElement.srcObject) {
-                        activeStreamTrack = videoElement.srcObject.getVideoTracks()[0] || null;
-                    }
-                } catch (e) {}
+                scannerFeedbackText.textContent = "Apunta al código de barras";
             } catch (err) {
                 isScanning = false;
                 showToast("Error de inicio de cámara: " + err, "error");
@@ -1337,7 +1659,6 @@
             }
             isScanning = false;
             html5QrcodeScanner = null;
-            activeStreamTrack = null;
             isFlashOn = false;
             updateFlashIconUI();
             scannerModal.classList.add('hidden');
@@ -1346,9 +1667,9 @@
 
         function updateFlashIconUI() {
             if (isFlashOn) {
-                flashIcon.className = "fa-solid fa-bolt text-xl text-amber-400";
+                flashIcon.className = "fa-solid fa-bolt text-lg text-amber-300";
             } else {
-                flashIcon.className = "fa-solid fa-bolt text-xl text-white";
+                flashIcon.className = "fa-solid fa-bolt text-lg text-white";
             }
         }
 
@@ -1410,28 +1731,21 @@
         }
 
         /* ============================================================
-           BÚSQUEDA POR VOZ NUMÉRICA (SOLO SKU)
+           BÚSQUEDA POR VOZ NUMÉRICA Y ATAJOS RÁPIDOS
            ============================================================ */
         if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            const recognition = new SpeechRecognition();
-            recognition.lang = 'es-PE';
+            recognitionInstance = new SpeechRecognition();
+            recognitionInstance.lang = 'es-PE';
 
-            voiceBtn.addEventListener('click', () => {
-                if (isRecordingVoice) {
-                    recognition.stop();
-                } else {
-                    recognition.start();
-                }
-            });
-
-            recognition.onstart = () => {
+            recognitionInstance.onstart = () => {
                 isRecordingVoice = true;
                 voiceBtn.classList.add('pulse-recording');
+                navVoiceBtn.classList.add('text-bata-red');
                 voiceStatus.classList.remove('hidden');
             };
 
-            recognition.onresult = (event) => {
+            recognitionInstance.onresult = (event) => {
                 const rawTranscript = event.results[0][0].transcript.toLowerCase();
                 const cleanTranscript = rawTranscript
                     .replace(/buscar|código|codigo|sku|artículo|articulo/g, '')
@@ -1445,13 +1759,53 @@
                 }
             };
 
-            recognition.onend = () => {
+            recognitionInstance.onend = () => {
                 isRecordingVoice = false;
                 voiceBtn.classList.remove('pulse-recording');
+                navVoiceBtn.classList.remove('text-bata-red');
                 voiceStatus.classList.add('hidden');
             };
         } else {
             voiceBtn.style.display = 'none';
+            navVoiceBtn.style.display = 'none';
+        }
+
+        function startVoiceRecognition() {
+            if (!recognitionInstance) return;
+            if (navigator.vibrate) navigator.vibrate(40);
+            if (isRecordingVoice) {
+                recognitionInstance.stop();
+            } else {
+                try { recognitionInstance.start(); } catch (e) {}
+            }
+        }
+
+        voiceBtn.addEventListener('click', startVoiceRecognition);
+        navVoiceBtn.addEventListener('click', startVoiceRecognition);
+
+        function setupQuickVoiceTriggers() {
+            // 1) Doble toque en la barra de búsqueda activa el micrófono
+            let lastInputTap = 0;
+            searchInput.addEventListener('touchend', () => {
+                const now = Date.now();
+                if (now - lastInputTap < 300) {
+                    startVoiceRecognition();
+                    lastInputTap = 0;
+                } else {
+                    lastInputTap = now;
+                }
+            });
+
+            // 2) Mantener presionada la barra inferior (500ms) activa el micrófono
+            const bottomNav = document.getElementById('bottomNavBar');
+            let pressTimer = null;
+            bottomNav.addEventListener('touchstart', () => {
+                pressTimer = setTimeout(() => {
+                    startVoiceRecognition();
+                }, 500);
+            }, { passive: true });
+            bottomNav.addEventListener('touchend', () => clearTimeout(pressTimer), { passive: true });
+            bottomNav.addEventListener('touchmove', () => clearTimeout(pressTimer), { passive: true });
         }
 
         /* ============================================================
