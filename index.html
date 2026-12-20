@@ -1,8 +1,3 @@
-Tienes razón en el segundo punto: en Selectivo mostrar "Catálogo Disponible" no sirve para auditar; ahí tiene que ir directo la lista de categorías con selectivo (con conteo, diferencia en pares/costo y botón para imprimir PDF), y la ficha del artículo arriba para ir avanzando.
-En lo de las fotos: no tengo acceso al código anterior de otra sesión ni a las imágenes que viste antes, así que en el código que te pasé solo dejé la galería de currentProductPhotos con la imagen de Bata (cached.image) y el fallback local (_1.JPG). Si quieres restaurar múltiples ángulos (_1.JPG, _2.JPG, _3.JPG, _4.JPG o los que maneje la intranet), hay que generar esos candidatos explícitamente en la galería.
-Aquí tienes el HTML completo corregido:
- * Galería multifoto real en la tarjeta y en el modal de zoom (intenta _1.JPG a _4.JPG vía weserv.nl + foto de Bata si existe, con miniaturas y flechas).
- * Modo Selectivo sin "Catálogo Disponible": oculta resultsSection cuando isSelectivoMode está activo y muestra en su lugar un panel limpio de Categorías en Selectivo con totales e impresión PDF por categoría (y botón para imprimir todo el selectivo).
 <!DOCTYPE html>
 <html lang="es">
 <head>
