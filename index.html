@@ -1,3 +1,8 @@
+Tienes razón en el segundo punto: en Selectivo mostrar "Catálogo Disponible" no sirve para auditar; ahí tiene que ir directo la lista de categorías con selectivo (con conteo, diferencia en pares/costo y botón para imprimir PDF), y la ficha del artículo arriba para ir avanzando.
+En lo de las fotos: no tengo acceso al código anterior de otra sesión ni a las imágenes que viste antes, así que en el código que te pasé solo dejé la galería de currentProductPhotos con la imagen de Bata (cached.image) y el fallback local (_1.JPG). Si quieres restaurar múltiples ángulos (_1.JPG, _2.JPG, _3.JPG, _4.JPG o los que maneje la intranet), hay que generar esos candidatos explícitamente en la galería.
+Aquí tienes el HTML completo corregido:
+ * Galería multifoto real en la tarjeta y en el modal de zoom (intenta _1.JPG a _4.JPG vía weserv.nl + foto de Bata si existe, con miniaturas y flechas).
+ * Modo Selectivo sin "Catálogo Disponible": oculta resultsSection cuando isSelectivoMode está activo y muestra en su lugar un panel limpio de Categorías en Selectivo con totales e impresión PDF por categoría (y botón para imprimir todo el selectivo).
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -44,6 +49,12 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+        .brand-chip[data-active="true"] {
+            background-color: #0F172A;
+            color: #FFFFFF;
+            border-color: #0F172A;
+        }
+
         @keyframes pulse-red {
             0% { box-shadow: 0 0 0 0 rgba(227, 30, 36, 0.4); }
             70% { box-shadow: 0 0 0 10px rgba(227, 30, 36, 0); }
@@ -83,25 +94,14 @@
             box-shadow: none !important;
         }
 
-        .photo-stage {
-            background-color: #F0F0F0;
-        }
-
+        .photo-stage { background-color: #F0F0F0; }
         .img-product {
             transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
             mix-blend-mode: multiply;
         }
-
-        img[data-from-bata="true"] {
-            transform: scale(1.15);
-        }
-
-        .product-card:hover .img-product {
-            transform: scale(1.1) translateY(-4px);
-        }
-        .product-card:hover img[data-from-bata="true"] {
-            transform: scale(1.25) translateY(-4px);
-        }
+        img[data-from-bata="true"] { transform: scale(1.15); }
+        .product-card:hover .img-product { transform: scale(1.1) translateY(-4px); }
+        .product-card:hover img[data-from-bata="true"] { transform: scale(1.25) translateY(-4px); }
 
         #zoomStage {
             touch-action: none;
@@ -111,6 +111,11 @@
         #modalPreviewImage {
             transform-origin: center center;
             will-change: transform;
+        }
+
+        #productCard {
+            touch-action: pan-y;
+            transition: transform 0.2s ease;
         }
     </style>
 </head>
@@ -131,7 +136,7 @@
                         <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                         <span id="statusText">Cargando...</span>
                     </div>
-                    <button id="refreshDataBtn" type="button" title="Sincronizar base de datos" class="w-7 h-7 flex items-center justify-center text-slate-500 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-all active:scale-95">
+                    <button id="refreshDataBtn" type="button" title="Sincronizar base de datos y cola" class="w-7 h-7 flex items-center justify-center text-slate-500 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-all active:scale-95">
                         <i class="fa-solid fa-rotate text-xs"></i>
                     </button>
                 </div>
@@ -172,41 +177,43 @@
         <!-- CONTENIDO PRINCIPAL -->
         <main class="flex-1 px-4 py-3 flex flex-col gap-3 max-w-6xl w-full mx-auto">
 
-            <section class="overflow-x-auto no-scrollbar py-1">
+            <!-- MARCAS (SOLO EN INICIO) -->
+            <section id="brandsSection" class="overflow-x-auto no-scrollbar py-1">
                 <div class="flex gap-2 min-w-max" id="brandsContainer">
-                    <button data-brand="all" type="button" class="brand-chip active bg-slate-900 text-white px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 shadow-sm border border-slate-900 transition-all">
+                    <button data-brand="all" data-active="true" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 shadow-sm transition-none">
                         <i class="fa-solid fa-border-all"></i> Todos
                     </button>
-                    <button data-brand="Bata" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
+                    <button data-brand="Bata" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-none">
                         <span class="font-black text-bata-red tracking-tighter">BATA</span>
                     </button>
-                    <button data-brand="Adidas" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
+                    <button data-brand="Adidas" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-none">
                         <i class="fa-solid fa-cubes text-blue-600"></i> Adidas
                     </button>
-                    <button data-brand="Skechers" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
+                    <button data-brand="Skechers" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-none">
                         <span class="font-black text-sky-600">S</span> Skechers
                     </button>
-                    <button data-brand="Power" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
+                    <button data-brand="Power" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-none">
                         <i class="fa-solid fa-bolt text-amber-500"></i> Power
                     </button>
-                    <button data-brand="Weinbrenner" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
+                    <button data-brand="Weinbrenner" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-none">
                         <i class="fa-solid fa-mountain text-emerald-600"></i> Weinbrenner
                     </button>
-                    <button data-brand="Bubblegummers" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
+                    <button data-brand="Bubblegummers" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-none">
                         <i class="fa-solid fa-face-smile text-pink-500"></i> Bubblegummers
                     </button>
-                    <button data-brand="North Star" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
+                    <button data-brand="North Star" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-none">
                         <i class="fa-solid fa-star text-indigo-500"></i> North Star
                     </button>
-                    <button data-brand="Otras" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all">
+                    <button data-brand="Otras" type="button" class="brand-chip bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition-none">
                         <i class="fa-solid fa-tags text-slate-500"></i> Otras
                     </button>
                 </div>
             </section>
 
+            <!-- GRID PRINCIPAL -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-                <!-- DETALLE DEL PRODUCTO -->
+                <!-- FICHA DE ARTÍCULO -->
                 <section id="detailSection" class="lg:col-span-7 w-full">
 
                     <div id="emptyState" class="bg-white rounded-3xl p-8 text-center border border-slate-200/80 shadow-soft flex flex-col items-center justify-center min-h-[300px]">
@@ -215,51 +222,38 @@
                         </div>
                         <h3 class="text-base font-black text-slate-900">Consulta de Calzado Bata</h3>
                         <p class="text-xs text-slate-500 max-w-xs mt-1 leading-relaxed">
-                            Selecciona un artículo del catálogo o escanea/busca un SKU para ver el stock por tallas en vivo.
+                            Selecciona un artículo, busca un SKU o agita el celular para abrir el escáner.
                         </p>
                     </div>
 
-                    <div id="productCard" class="hidden bg-white rounded-3xl border border-slate-200/80 shadow-soft overflow-hidden transition-all">
-                        <!-- BANDA SUPERIOR DE ALMACÉN: CATEGORÍA Y SKU GRANDES -->
+                    <div id="productCard" class="hidden bg-white rounded-3xl border border-slate-200/80 shadow-soft overflow-hidden">
                         <div class="bg-slate-900 text-white px-4 py-3 sm:px-5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2 min-w-0">
                                 <span class="w-2.5 h-2.5 rounded-full bg-bata-red shrink-0"></span>
-                                <span id="cardCategory" class="text-sm sm:text-base font-black uppercase tracking-wide text-amber-300 break-words">
-                                    CALZADO
-                                </span>
+                                <span id="cardCategory" class="text-sm sm:text-base font-black uppercase tracking-wide text-amber-300 break-words">CALZADO</span>
                             </div>
 
                             <button id="copyCodeBtn" type="button" title="Tocar para copiar SKU" class="bg-white/10 hover:bg-white/20 active:scale-95 px-3 py-1 rounded-xl border border-white/15 flex items-center gap-2 transition-all shrink-0">
                                 <span class="text-[10px] font-bold uppercase text-slate-300">SKU</span>
-                                <span id="cardCode" class="text-lg sm:text-2xl font-mono font-black tracking-wider text-white">
-                                    -
-                                </span>
+                                <span id="cardCode" class="text-lg sm:text-2xl font-mono font-black tracking-wider text-white">-</span>
                                 <i class="fa-solid fa-copy text-xs text-slate-300"></i>
                             </button>
                         </div>
 
                         <div class="p-4 sm:p-5 border-b border-slate-100">
                             <div class="grid grid-cols-12 gap-3 sm:gap-4 items-center">
-
                                 <div class="col-span-5 flex flex-col items-center gap-2">
                                     <div id="cardPhotoBox" class="photo-stage relative w-36 h-36 sm:w-52 sm:h-52 rounded-2xl border border-slate-200/50 flex items-center justify-center p-2 sm:p-3 group overflow-hidden cursor-pointer">
                                         <img id="cardImage" src="" alt="Producto" class="img-product max-w-full max-h-full object-contain" onerror="handleImageError(this)">
-
                                         <div id="imageFallback" class="hidden absolute inset-0 text-slate-400 flex flex-col items-center justify-center p-2 text-center bg-slate-50">
                                             <i class="fa-solid fa-shoe-prints text-3xl mb-1 text-slate-300"></i>
                                             <span class="text-[9px] uppercase font-bold text-slate-400">Sin Imagen</span>
                                         </div>
-
-                                        <span id="photoCounterBadge" class="hidden absolute top-2 left-2 bg-slate-900/75 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full z-10">
-                                            1/1
-                                        </span>
-
+                                        <span id="photoCounterBadge" class="hidden absolute top-2 left-2 bg-slate-900/75 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full z-10">1/1</span>
                                         <button id="zoomImageBtn" type="button" class="absolute bottom-2 right-2 bg-slate-900/80 hover:bg-bata-red text-white w-7 h-7 rounded-full flex items-center justify-center text-xs transition-all shadow-md z-10">
                                             <i class="fa-solid fa-expand"></i>
                                         </button>
                                     </div>
-
-                                    <!-- MINIATURAS DE FOTOS ADICIONALES SI EXISTEN -->
                                     <div id="cardThumbsRow" class="hidden flex items-center justify-center gap-1.5 flex-wrap max-w-[160px] sm:max-w-[210px]"></div>
                                 </div>
 
@@ -267,7 +261,6 @@
                                     <div>
                                         <h2 id="cardTitle" class="text-base sm:text-xl font-black text-slate-900 leading-snug break-words">-</h2>
                                         <div id="cardBrand" class="text-xs sm:text-sm font-bold text-slate-500 mt-1">Marca: -</div>
-
                                         <div class="mt-2">
                                             <span class="text-[9px] text-slate-400 font-bold uppercase block">Precio</span>
                                             <span id="cardPrice" class="text-xl sm:text-2xl font-black text-bata-red">S/ 0.00</span>
@@ -287,8 +280,41 @@
                                     <div class="pt-0.5">
                                         <span id="ageingTag" class="inline-block text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200/70 truncate max-w-full">Antigüedad: N/A</span>
                                     </div>
-
                                 </div>
+                            </div>
+                        </div>
+
+                        <!-- BLOQUE SELECTIVO -->
+                        <div id="selectivoBox" class="hidden p-4 sm:p-5 bg-slate-50 border-b border-slate-100 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-clipboard-check text-bata-red"></i> Selectivo
+                                </span>
+                                <span id="syncIndicator" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Listo</span>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button id="stepMinusBtn" type="button" class="w-10 h-10 rounded-xl bg-white border border-slate-200 font-black text-red-700 active:scale-95">-1</button>
+                                <input id="selectivoInput" type="number" step="1" placeholder="Dif."
+                                    class="w-24 h-10 text-center font-mono font-black text-sm bg-white border border-slate-200 rounded-xl outline-none focus:border-bata-red">
+                                <button id="stepZeroBtn" type="button" class="h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 active:scale-95">0</button>
+                                <button id="stepPlusBtn" type="button" class="w-10 h-10 rounded-xl bg-white border border-slate-200 font-black text-emerald-700 active:scale-95">+1</button>
+                                <span id="physicalStockPreview" class="ml-auto text-xs font-bold text-slate-600">Físico: - prs</span>
+                            </div>
+
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" data-note="Caja rota" class="obs-chip text-[10px] font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Caja rota</button>
+                                <button type="button" data-note="Par desparejado" class="obs-chip text-[10px] font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Par desparejado</button>
+                                <button type="button" data-note="Mal etiquetado" class="obs-chip text-[10px] font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Mal etiquetado</button>
+                                <button type="button" data-note="Exhibición" class="obs-chip text-[10px] font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Exhibición</button>
+                            </div>
+
+                            <textarea id="observacionesInput" rows="2" placeholder="Observaciones (guardado automático)..."
+                                class="w-full p-2.5 text-xs font-medium bg-white border border-slate-200 rounded-2xl outline-none focus:border-bata-red resize-y"></textarea>
+
+                            <div class="flex items-center justify-between pt-1">
+                                <button id="prevArticleBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold active:scale-95">← Anterior</button>
+                                <button id="nextArticleBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold active:scale-95">Siguiente →</button>
                             </div>
                         </div>
 
@@ -300,100 +326,95 @@
                                 </h4>
                                 <span class="text-[10px] font-semibold text-slate-400">Puntos de Venta</span>
                             </div>
-
                             <div id="sizeGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-2"></div>
                         </div>
-
                     </div>
                 </section>
 
-                <!-- CATÁLOGO DISPONIBLE AGRUPADO -->
+                <!-- COLUMNA DERECHA EN INICIO: CATÁLOGO DISPONIBLE -->
                 <section id="resultsSection" class="lg:col-span-5 flex flex-col gap-2 w-full">
                     <div class="flex items-center justify-between text-xs font-extrabold text-slate-500 uppercase tracking-wider px-1">
                         <span id="resultsCountHeader">Catálogo Disponible</span>
                         <span id="resultsCountBadge" class="bg-slate-200 text-slate-700 text-[10px] px-2 py-0.5 rounded-full">0</span>
                     </div>
-
                     <div id="catalogList" class="flex flex-col gap-2 max-h-[calc(100vh-260px)] overflow-y-auto no-scrollbar pr-1 pb-4"></div>
+                </section>
+
+                <!-- COLUMNA DERECHA EN SELECTIVO: CATEGORÍAS PARA IMPRIMIR -->
+                <section id="selectivoPanel" class="hidden lg:col-span-5 flex flex-col gap-2.5 w-full">
+                    <div class="bg-white rounded-3xl border border-slate-200/80 shadow-soft p-3.5 flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-xs font-black uppercase tracking-wider text-slate-900">Categorías en Selectivo</h3>
+                            <p id="selPendingText" class="text-[11px] font-semibold text-slate-500">Listo para imprimir</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button id="printAllSelectivoBtn" type="button" class="px-3 py-1.5 rounded-xl bg-bata-red text-white text-xs font-bold active:scale-95 flex items-center gap-1.5">
+                                <i class="fa-solid fa-print"></i> Todo
+                            </button>
+                            <button id="flushQueueBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold active:scale-95">
+                                Sync
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="selectivoCategoriesList" class="flex flex-col gap-2 max-h-[calc(100vh-260px)] overflow-y-auto no-scrollbar pr-1 pb-4"></div>
                 </section>
 
             </div>
 
         </main>
 
-        <!-- BARRA INFERIOR COMPACTA (MANTENER PRESIONADO = DICTAR VOZ) -->
+        <!-- BARRA INFERIOR: SELECTIVO | INICIO | VOZ -->
         <nav id="bottomNavBar" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-40 shadow-nav px-4 py-1.5 md:hidden">
             <div class="max-w-md mx-auto flex justify-around items-center text-slate-500 text-[10px] font-bold">
-                <button id="navResetBtn" type="button" class="flex-1 flex flex-col items-center py-1 text-bata-red">
-                    <i class="fa-solid fa-house text-base mb-0.5"></i>
-                    <span>Catálogo</span>
+                <button id="navSelectivoBtn" type="button" class="relative flex-1 flex flex-col items-center py-1 hover:text-bata-red transition-colors">
+                    <i class="fa-solid fa-clipboard-check text-base mb-0.5"></i>
+                    <span>Selectivo</span>
+                    <span id="navSelectivoBadge" class="hidden absolute top-0 right-6 bg-bata-red text-white text-[9px] font-black px-1.5 rounded-full">0</span>
                 </button>
 
-                <button id="centerScanNav" type="button" class="flex-1 flex flex-col items-center py-1 -mt-5">
+                <button id="navResetBtn" type="button" class="flex-1 flex flex-col items-center py-1 -mt-5">
                     <div class="w-12 h-12 rounded-full bg-bata-red text-white flex items-center justify-center shadow-lg active:scale-95 transition-all border-2 border-white">
-                        <i class="fa-solid fa-barcode text-lg"></i>
+                        <i class="fa-solid fa-house text-lg"></i>
                     </div>
-                    <span class="text-bata-red font-black mt-0.5">Escanear</span>
+                    <span class="text-bata-red font-black mt-0.5">Inicio</span>
                 </button>
 
                 <button id="navVoiceBtn" type="button" class="flex-1 flex flex-col items-center py-1 hover:text-bata-red transition-colors">
                     <i class="fa-solid fa-microphone text-base mb-0.5"></i>
-                    <span>Dictar</span>
+                    <span>Voz</span>
                 </button>
             </div>
         </nav>
 
     </div>
 
-    <!-- MODAL ESCÁNER ÚNICO (ESTILO NEUTRO GRIS/BLANCO) -->
+    <!-- MODAL ESCÁNER ÚNICO -->
     <div id="scannerModal" class="fixed inset-0 z-50 bg-neutral-900 hidden flex flex-col justify-between select-none overflow-hidden">
         <div id="qr-reader"></div>
-
         <div class="relative z-10 flex flex-col justify-between h-full w-full p-5 pointer-events-none">
-
             <div class="w-full flex items-center justify-between text-white pt-2 px-1 pointer-events-auto">
                 <button id="closeScannerBtn" type="button" class="w-11 h-11 rounded-full bg-black/35 hover:bg-black/60 border border-white/25 flex items-center justify-center transition-all text-xl focus:outline-none">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
-                <span class="px-3.5 py-1 rounded-full bg-black/35 border border-white/20 text-white/90 text-xs font-bold tracking-wide">
-                    Lector EAN-13
-                </span>
+                <span class="px-3.5 py-1 rounded-full bg-black/35 border border-white/20 text-white/90 text-xs font-bold tracking-wide">Lector EAN-13</span>
                 <button id="flashToggleBtn" type="button" class="w-11 h-11 rounded-full bg-black/35 hover:bg-black/60 border border-white/25 flex items-center justify-center transition-all focus:outline-none text-white active:scale-90">
                     <i class="fa-solid fa-bolt text-lg text-white" id="flashIcon"></i>
                 </button>
             </div>
 
             <div class="flex flex-col items-center justify-center my-auto w-full">
-                <h2 class="text-white font-bold text-base mb-5 drop-shadow text-center">
-                    Escanea el código de barras
-                </h2>
-
-                <!-- MARCO LIMPIO ESTILO FALABELLA (GRIS/BLANCO TRANSLÚCIDO, SIN INTERFERENCIA) -->
+                <h2 class="text-white font-bold text-base mb-5 drop-shadow text-center">Escanea el código de barras</h2>
                 <div class="relative w-72 h-40 sm:w-80 sm:h-44 rounded-3xl bg-white/10 backdrop-blur-[1px] flex items-center justify-center overflow-hidden">
                     <div class="absolute top-0 left-0 w-9 h-9 border-t-[4px] border-l-[4px] border-white/90 rounded-tl-3xl"></div>
                     <div class="absolute top-0 right-0 w-9 h-9 border-t-[4px] border-r-[4px] border-white/90 rounded-tr-3xl"></div>
                     <div class="absolute bottom-0 left-0 w-9 h-9 border-b-[4px] border-l-[4px] border-white/90 rounded-bl-3xl"></div>
                     <div class="absolute bottom-0 right-0 w-9 h-9 border-b-[4px] border-r-[4px] border-white/90 rounded-br-3xl"></div>
-
-                    <!-- Barras guía sutiles translúcidas -->
                     <div class="flex items-center justify-center gap-1.5 opacity-30">
-                        <span class="w-1 h-16 bg-white rounded-full"></span>
-                        <span class="w-2 h-16 bg-white rounded-full"></span>
-                        <span class="w-0.5 h-16 bg-white rounded-full"></span>
-                        <span class="w-1.5 h-16 bg-white rounded-full"></span>
-                        <span class="w-1 h-16 bg-white rounded-full"></span>
-                        <span class="w-2.5 h-16 bg-white rounded-full"></span>
-                        <span class="w-1 h-16 bg-white rounded-full"></span>
-                        <span class="w-1.5 h-16 bg-white rounded-full"></span>
-                        <span class="w-0.5 h-16 bg-white rounded-full"></span>
-                        <span class="w-2 h-16 bg-white rounded-full"></span>
-                        <span class="w-1 h-16 bg-white rounded-full"></span>
+                        <span class="w-1 h-16 bg-white rounded-full"></span><span class="w-2 h-16 bg-white rounded-full"></span><span class="w-0.5 h-16 bg-white rounded-full"></span><span class="w-1.5 h-16 bg-white rounded-full"></span><span class="w-1 h-16 bg-white rounded-full"></span><span class="w-2.5 h-16 bg-white rounded-full"></span><span class="w-1 h-16 bg-white rounded-full"></span>
                     </div>
                 </div>
-
-                <p id="scannerFeedbackText" class="text-white/90 text-xs font-semibold mt-4 px-3.5 py-1 rounded-full bg-black/40 border border-white/15 min-h-[28px] flex items-center">
-                    Listo para escanear
-                </p>
+                <p id="scannerFeedbackText" class="text-white/90 text-xs font-semibold mt-4 px-3.5 py-1 rounded-full bg-black/40 border border-white/15 min-h-[28px] flex items-center">Listo para escanear</p>
             </div>
 
             <div class="w-full flex justify-center pb-6 pointer-events-auto">
@@ -404,53 +425,40 @@
         </div>
     </div>
 
-    <!-- MODAL GALERÍA + ZOOM CON GESTOS -->
+    <!-- MODAL GALERÍA + ZOOM -->
     <div id="imageModal" class="hidden fixed inset-0 z-50 bg-neutral-950/95 backdrop-blur-sm flex flex-col justify-between p-4">
         <div class="flex items-center justify-between text-white pt-1">
             <span id="modalPhotoCounter" class="text-xs font-bold bg-white/10 px-3 py-1 rounded-full">Foto 1 / 1</span>
             <div class="flex items-center gap-2">
-                <button id="resetZoomBtn" type="button" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold">
-                    100%
-                </button>
-                <button id="closeImageModalBtn" type="button" class="w-9 h-9 rounded-full bg-white/15 hover:bg-bata-red text-white flex items-center justify-center text-sm">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+                <button id="resetZoomBtn" type="button" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold">100%</button>
+                <button id="closeImageModalBtn" type="button" class="w-9 h-9 rounded-full bg-white/15 hover:bg-bata-red text-white flex items-center justify-center text-sm"><i class="fa-solid fa-xmark"></i></button>
             </div>
         </div>
-
         <div id="zoomStage" class="relative flex-1 my-3 rounded-3xl bg-white overflow-hidden flex items-center justify-center">
             <img id="modalPreviewImage" src="" alt="Preview" class="max-w-full max-h-full object-contain select-none pointer-events-none">
-
-            <button id="prevPhotoBtn" type="button" class="hidden absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/75 text-white flex items-center justify-center shadow-lg active:scale-90">
-                <i class="fa-solid fa-chevron-left"></i>
-            </button>
-            <button id="nextPhotoBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/75 text-white flex items-center justify-center shadow-lg active:scale-90">
-                <i class="fa-solid fa-chevron-right"></i>
-            </button>
-
-            <span class="absolute bottom-2.5 right-3 text-[10px] font-bold text-slate-400 bg-slate-100/90 px-2.5 py-0.5 rounded-full pointer-events-none">
-                Pellizca o doble toque para zoom
-            </span>
+            <button id="prevPhotoBtn" type="button" class="hidden absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/75 text-white flex items-center justify-center shadow-lg active:scale-90"><i class="fa-solid fa-chevron-left"></i></button>
+            <button id="nextPhotoBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/75 text-white flex items-center justify-center shadow-lg active:scale-90"><i class="fa-solid fa-chevron-right"></i></button>
+            <span class="absolute bottom-2.5 right-3 text-[10px] font-bold text-slate-400 bg-slate-100/90 px-2.5 py-0.5 rounded-full pointer-events-none">Pellizca o doble toque para zoom</span>
         </div>
-
         <div class="flex flex-col items-center gap-2 pb-2">
             <div id="modalThumbsRow" class="hidden flex items-center justify-center gap-2 overflow-x-auto max-w-full py-1"></div>
             <p id="modalImageCaption" class="text-xs font-bold text-white/90 text-center bg-white/10 px-4 py-1.5 rounded-xl max-w-md truncate">-</p>
         </div>
     </div>
 
-    <!-- NOTIFICACIÓN TOAST -->
+    <!-- TOAST -->
     <div id="toast" class="fixed bottom-16 right-4 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2.5 transition-all duration-300 transform translate-y-20 opacity-0 pointer-events-none text-xs border border-slate-700">
         <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
         <span id="toastMessage" class="font-bold">Notificación</span>
     </div>
 
     <script>
-        /* ============================================================
-           CONSTANTES Y AUDIO POS
-           ============================================================ */
         const URL_APPS_STORAGE_KEY = "bata_offline_inventory_db";
-        const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbz-6vbdWDst3QD9btKnl2E71OQyw6iZ0ovX8QRQSEVV8W0uRy5plYFerHfYSkYt4mp3AQ/exec?modo=api";
+        const URL_APPS_SCRIPT_BASE = "https://script.google.com/macros/s/AKfycbz-6vbdWDst3QD9btKnl2E71OQyw6iZ0ovX8QRQSEVV8W0uRy5plYFerHfYSkYt4mp3AQ/exec";
+        const URL_APPS_SCRIPT = URL_APPS_SCRIPT_BASE + "?modo=api";
+
+        const PENDING_EDITS_KEY = "bata_pending_edits_v1";
+        const SELECTIVO_MAP_KEY = "bata_selectivo_map_v1";
 
         const CONSTRUCTION_KEY = 'key_FhQfS3ZngZ2H7onn';
         const PRODUCT_CACHE_KEY = 'bata_product_names_cache_v5';
@@ -460,24 +468,15 @@
         const FETCH_TIMEOUT_MS = 5000;
 
         let globalAudioCtx = null;
-
         function obtenerAudioContext() {
-            if (!globalAudioCtx) {
-                globalAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            }
-            if (globalAudioCtx.state === 'suspended') {
-                globalAudioCtx.resume();
-            }
+            if (!globalAudioCtx) globalAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (globalAudioCtx.state === 'suspended') globalAudioCtx.resume();
             return globalAudioCtx;
         }
 
         function corregirCodigoLeido(codigo) {
-            const codigoLimpio = String(codigo || '').trim();
-            const correcciones = {
-                "1581650412423": "1581650410023",
-                "1581650410049": "1556686110049"
-            };
-            return correcciones[codigoLimpio] || codigoLimpio;
+            const c = String(codigo || '').trim();
+            return ({ "1581650412423": "1581650410023", "1581650410049": "1556686110049" })[c] || c;
         }
 
         function sonarExito(activarVib = true) {
@@ -485,47 +484,25 @@
                 const audioCtx = obtenerAudioContext();
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(2400, audioCtx.currentTime);
+                osc.type = 'sine'; osc.frequency.setValueAtTime(2400, audioCtx.currentTime);
                 gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
                 gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.06);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start(audioCtx.currentTime);
-                osc.stop(audioCtx.currentTime + 0.06);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.06);
             } catch (e) {}
-
-            if (activarVib && navigator.vibrate) {
-                navigator.vibrate(50);
-            }
+            if (activarVib && navigator.vibrate) navigator.vibrate(50);
         }
 
-        /* ============================================================
-           CACHÉ Y CONSULTA CONSTRUCTOR
-           ============================================================ */
         let productNameCache = {};
-        try {
-            productNameCache = JSON.parse(localStorage.getItem(PRODUCT_CACHE_KEY) || '{}');
-        } catch (e) { productNameCache = {}; }
-
-        function saveProductCache() {
-            try { localStorage.setItem(PRODUCT_CACHE_KEY, JSON.stringify(productNameCache)); } catch (e) {}
-        }
-
-        function isCacheValid(entry) {
-            if (!entry || !entry.ts) return false;
-            const ttl = entry.notFound ? NOTFOUND_TTL_MS : CACHE_TTL_MS;
-            return (Date.now() - entry.ts) < ttl;
-        }
+        try { productNameCache = JSON.parse(localStorage.getItem(PRODUCT_CACHE_KEY) || '{}'); } catch (e) {}
+        function saveProductCache() { try { localStorage.setItem(PRODUCT_CACHE_KEY, JSON.stringify(productNameCache)); } catch (e) {} }
+        function isCacheValid(entry) { return entry && entry.ts && (Date.now() - entry.ts) < (entry.notFound ? NOTFOUND_TTL_MS : CACHE_TTL_MS); }
 
         function getSkuVariations(rawSku) {
             const clean = String(rawSku || '').replace(/\D/g, '');
             if (!clean) return [];
             const variants = new Set([clean]);
-            if (clean.length === 7) {
-                variants.add(clean + '1');
-                variants.add(clean + '0');
-            }
+            if (clean.length === 7) { variants.add(clean + '1'); variants.add(clean + '0'); }
             return Array.from(variants);
         }
 
@@ -534,154 +511,90 @@
                 const url = new URL(`https://ac.cnstrc.com/search/${encodeURIComponent(skuQuery)}`);
                 url.searchParams.set('key', CONSTRUCTION_KEY);
                 url.searchParams.set('num_results_per_page', '3');
-
                 const ctrl = new AbortController();
                 const tid = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
-
-                const r = await fetch(url, {
-                    headers: { Accept: 'application/json' },
-                    signal: ctrl.signal
-                }).finally(() => clearTimeout(tid));
-
+                const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: ctrl.signal }).finally(() => clearTimeout(tid));
                 if (!r.ok) return null;
                 const data = await r.json();
                 const results = (data.response && data.response.results) || [];
                 if (!results.length) return null;
-
                 for (const res of results) {
                     const d = res.data || {};
-                    const blob = `${d.id || ''} ${d.sku || ''} ${d.url || ''}`;
-                    if (blob.includes(skuQuery)) {
-                        return {
-                            name: res.value,
-                            brand: d.brand || '',
-                            url: d.url || '',
-                            image: d.image_url || '',
-                            price: d.price,
-                            matchedSku: skuQuery,
-                            ts: Date.now()
-                        };
+                    if (`${d.id || ''} ${d.sku || ''} ${d.url || ''}`.includes(skuQuery)) {
+                        return { name: res.value, brand: d.brand || '', url: d.url || '', image: d.image_url || '', price: d.price, matchedSku: skuQuery, ts: Date.now() };
                     }
                 }
                 const first = results[0];
                 const d = first.data || {};
-                return {
-                    name: first.value,
-                    brand: d.brand || '',
-                    url: d.url || '',
-                    image: d.image_url || '',
-                    price: d.price,
-                    matchedSku: skuQuery,
-                    approximate: true,
-                    ts: Date.now()
-                };
-            } catch (e) {
-                return null;
-            }
+                return { name: first.value, brand: d.brand || '', url: d.url || '', image: d.image_url || '', price: d.price, matchedSku: skuQuery, approximate: true, ts: Date.now() };
+            } catch (e) { return null; }
         }
 
         async function fetchBataProductInfo(rawSku) {
             const original = String(rawSku || '').replace(/\D/g, '');
             if (!original) return null;
-
-            if (productNameCache[original] && isCacheValid(productNameCache[original])) {
-                return productNameCache[original];
-            }
-
-            const variations = getSkuVariations(original);
+            if (productNameCache[original] && isCacheValid(productNameCache[original])) return productNameCache[original];
             let result = null;
-
-            for (const variant of variations) {
-                result = await queryConstructor(variant);
-                if (result && result.name) {
-                    break;
-                }
-            }
-
-            if (result && result.name) {
-                result.originalSku = original;
-                productNameCache[original] = result;
-                saveProductCache();
-                return result;
-            }
-
-            const nf = { name: null, notFound: true, ts: Date.now(), triedSku: variations };
-            productNameCache[original] = nf;
-            saveProductCache();
-            return nf;
+            for (const variant of getSkuVariations(original)) { result = await queryConstructor(variant); if (result && result.name) break; }
+            if (result && result.name) { result.originalSku = original; productNameCache[original] = result; saveProductCache(); return result; }
+            const nf = { name: null, notFound: true, ts: Date.now() }; productNameCache[original] = nf; saveProductCache(); return nf;
         }
 
-        const nameFetchPool = [];
-        let activeFetches = 0;
-
-        function queueBataName(sku, callback) {
-            nameFetchPool.push({ sku, callback });
-            processNamePool();
-        }
-
+        const nameFetchPool = []; let activeFetches = 0;
+        function queueBataName(sku, callback) { nameFetchPool.push({ sku, callback }); processNamePool(); }
         function processNamePool() {
             while (activeFetches < MAX_CONCURRENT_FETCHES && nameFetchPool.length > 0) {
-                const task = nameFetchPool.shift();
-                activeFetches++;
-                fetchBataProductInfo(task.sku)
-                    .then(info => {
-                        try { task.callback(info); } catch (e) {}
-                    })
-                    .finally(() => {
-                        activeFetches--;
-                        if (nameFetchPool.length > 0) processNamePool();
-                    });
+                const task = nameFetchPool.shift(); activeFetches++;
+                fetchBataProductInfo(task.sku).then(info => { try { task.callback(info); } catch (e) {} })
+                    .finally(() => { activeFetches--; if (nameFetchPool.length > 0) processNamePool(); });
             }
         }
 
-        /* ============================================================
-           LECTURA COMPATIBLE CON RESPUESTA DEL APPS SCRIPT
-           ============================================================ */
+        function parsePriceNumber(item) {
+            const num = Number(String(item.pPlanilla ?? item.price ?? 0).replace(/[^\d.-]/g, ''));
+            return Number.isFinite(num) ? num : 0;
+        }
+
         function parseSizesFromRow(item) {
-            if (item.sizes && typeof item.sizes === 'object' && Object.keys(item.sizes).length > 0) {
-                return item.sizes;
-            }
+            if (item.sizes && typeof item.sizes === 'object' && Object.keys(item.sizes).length > 0) return item.sizes;
             const rawStr = item.tallaCantidad || item.sizesText || '';
             if (!rawStr) return null;
             const map = {};
             String(rawStr).split(',').forEach(part => {
-                const clean = part.trim();
-                if (!clean) return;
-                const sep = clean.includes('/') ? '/' : (clean.includes(':') ? ':' : null);
-                if (!sep) return;
-                const [t, c] = clean.split(sep);
-                const talla = String(t || '').trim();
-                const cant = Number(String(c || '0').replace(',', '.'));
-                if (talla && !Number.isNaN(cant)) {
-                    map[talla] = (map[talla] || 0) + cant;
-                }
+                const clean = part.trim(); if (!clean) return;
+                const sep = clean.includes('/') ? '/' : (clean.includes(':') ? ':' : null); if (!sep) return;
+                const [t, c] = clean.split(sep); const talla = String(t || '').trim(); const cant = Number(String(c || '0').replace(',', '.'));
+                if (talla && !Number.isNaN(cant)) map[talla] = (map[talla] || 0) + cant;
             });
             return Object.keys(map).length > 0 ? map : null;
+        }
+
+        function computeBrand(item) {
+            const cleanSku = String(item.sku || '').replace(/\D/g, '');
+            const cached = productNameCache[cleanSku];
+            let b = (cached && cached.brand) ? cached.brand.toLowerCase() : (item.brand ? item.brand.toLowerCase() : `${item.title || ''} ${item.category || ''}`.toLowerCase());
+            if (b.includes('adidas')) return 'Adidas';
+            if (b.includes('skecher')) return 'Skechers';
+            if (b.includes('north star')) return 'North Star';
+            if (b.includes('bubblegummers')) return 'Bubblegummers';
+            if (b.includes('weinbrenner')) return 'Weinbrenner';
+            if (b.includes('power')) return 'Power';
+            if (b.includes('bata')) return 'Bata';
+            return 'Otras';
         }
 
         function enrichItemFields(item) {
             const skuVal = item.sku || item.articulo || '';
             const titleVal = item.title || item.descripcion || '';
-            const categoryVal = item.category || item.categoria || '';
-            const priceVal = item.price || (item.pPlanilla !== undefined && item.pPlanilla !== '' ? `S/ ${item.pPlanilla}` : '');
+            const categoryVal = String(item.category || item.categoria || 'SIN CATEGORÍA').trim();
+            const unitCost = parsePriceNumber(item);
+            const priceVal = item.price || (unitCost > 0 ? `S/ ${unitCost.toFixed(2)}` : '');
             const ageingVal = item.ageingDays || item.antiguedad || '';
             const parsedSizes = parseSizesFromRow(item);
-            const totalStockVal = item.totalStock !== undefined
-                ? item.totalStock
-                : (parsedSizes
-                    ? Object.values(parsedSizes).reduce((a, b) => a + Number(b || 0), 0)
-                    : (Number(item.stock) || 0));
-
-            return {
-                ...item,
-                sku: skuVal,
-                title: titleVal,
-                category: categoryVal,
-                price: priceVal,
-                ageingDays: ageingVal,
-                sizes: parsedSizes,
-                totalStock: totalStockVal
-            };
+            const totalStockVal = item.totalStock !== undefined ? Number(item.totalStock) : (parsedSizes ? Object.values(parsedSizes).reduce((a, b) => a + Number(b || 0), 0) : (Number(item.stock) || 0));
+            const enriched = { ...item, sku: skuVal, title: titleVal, category: categoryVal, unitCost, price: priceVal, ageingDays: ageingVal, sizes: parsedSizes, totalStock: totalStockVal };
+            enriched._brand = computeBrand(enriched);
+            return enriched;
         }
 
         function extractRowsFromPayload(payload) {
@@ -692,87 +605,513 @@
         }
 
         function extractSkuFromEan13(code) {
-            const cleanCode = String(code || '').trim().replace(/\D/g, '');
-            if (cleanCode.length === 13) {
-                return cleanCode.substring(1, 8);
-            }
-            return cleanCode;
+            const clean = String(code || '').trim().replace(/\D/g, '');
+            return clean.length === 13 ? clean.substring(1, 8) : clean;
         }
 
         /* ============================================================
-           GALERÍA MULTI-FOTO (_1, _2, _3, _4, _5) Y ZOOM TÁCTIL
+           SELECTIVO (CATEGORÍAS PARA IMPRIMIR + COLA + OPTIMISTA)
            ============================================================ */
-        let currentProductPhotos = [];
-        let currentPhotoIndex = 0;
+        let isSelectivoMode = false;
+        let selectedSelectivoCategory = 'all';
+        let selectivoMap = {};
+        let pendingEdits = {};
+        let saveDebounceTimer = null;
+        let isFlushingQueue = false;
 
-        function buildCandidateImageUrls(baseUrl, isBataUrl) {
-            if (!baseUrl) return [];
-            const candidates = [baseUrl];
+        try { selectivoMap = JSON.parse(localStorage.getItem(SELECTIVO_MAP_KEY) || '{}'); } catch (e) {}
+        try { pendingEdits = JSON.parse(localStorage.getItem(PENDING_EDITS_KEY) || '{}'); } catch (e) {}
 
-            // Detecta patrón _1.jpg / _1.JPG (con o sin query ?sw=480)
-            const match = baseUrl.match(/^(.*_)1(\.(?:jpg|jpeg|png|webp))(\?.*)?$/i);
-            if (match) {
-                const [, prefix, ext, query = ''] = match;
-                for (let idx = 2; idx <= 5; idx++) {
-                    candidates.push(`${prefix}${idx}${ext}${query}`);
+        function saveSelectivoStorage() {
+            try {
+                localStorage.setItem(SELECTIVO_MAP_KEY, JSON.stringify(selectivoMap));
+                localStorage.setItem(PENDING_EDITS_KEY, JSON.stringify(pendingEdits));
+            } catch (e) {}
+        }
+        function getSkuKey(item) { return String(item?.sku || item?.articulo || '').trim(); }
+
+        function hydrateSelectivoFromServer(rows) {
+            rows.forEach(item => {
+                const key = getSkuKey(item); if (!key) return;
+                const sSel = item.selectivo !== undefined && item.selectivo !== '' ? String(item.selectivo).trim() : '';
+                const sObs = item.observaciones ? String(item.observaciones) : '';
+                if (!selectivoMap[key] && (sSel !== '' || sObs !== '')) {
+                    selectivoMap[key] = {
+                        sku: key,
+                        title: item.title || `Artículo ${key}`,
+                        category: item.category || 'SIN CATEGORÍA',
+                        stock: Number(item.totalStock ?? item.stock ?? 0),
+                        unitCost: Number(item.unitCost || 0),
+                        selectivo: sSel,
+                        observaciones: sObs,
+                        updatedAt: Date.now()
+                    };
                 }
-            }
-            return candidates;
+            });
+            saveSelectivoStorage();
         }
 
-        function probeImageExists(url) {
-            return new Promise((resolve) => {
-                const img = new Image();
-                const timer = setTimeout(() => {
-                    img.src = '';
-                    resolve(false);
-                }, 3500);
-                img.onload = () => {
-                    clearTimeout(timer);
-                    resolve(img.naturalWidth > 10 && img.naturalHeight > 10);
-                };
-                img.onerror = () => {
-                    clearTimeout(timer);
-                    resolve(false);
-                };
-                img.src = url;
+        function getSelectivoGroups() {
+            const entries = Object.values(selectivoMap).filter(e =>
+                (e.selectivo !== '' && e.selectivo !== undefined) || (e.observaciones && e.observaciones.trim() !== '')
+            );
+            const groups = {};
+            entries.forEach(e => {
+                const cat = String(e.category || 'SIN CATEGORÍA').trim();
+                if (!groups[cat]) groups[cat] = { category: cat, items: [], diffPairs: 0, diffCost: 0 };
+                const d = Number(e.selectivo);
+                const diff = e.selectivo !== '' && !Number.isNaN(d) ? d : 0;
+                groups[cat].items.push(e);
+                groups[cat].diffPairs += diff;
+                groups[cat].diffCost += diff * Number(e.unitCost || 0);
+            });
+            return {
+                entries,
+                groups: Object.values(groups).sort((a, b) => a.category.localeCompare(b.category))
+            };
+        }
+
+        function updateSelectivoUI(sku) {
+            const { entries, groups } = getSelectivoGroups();
+            const pending = Object.keys(pendingEdits).length;
+            const navBadge = document.getElementById('navSelectivoBadge');
+            if (entries.length) { navBadge.textContent = entries.length; navBadge.classList.remove('hidden'); }
+            else navBadge.classList.add('hidden');
+
+            document.getElementById('selPendingText').textContent = pending
+                ? `${groups.length} categorías · ${pending} pendientes`
+                : `${groups.length} categorías · ${entries.length} artículos`;
+
+            const ind = document.getElementById('syncIndicator');
+            if (sku && pendingEdits[sku]) {
+                ind.textContent = isFlushingQueue ? 'Sync...' : 'En cola';
+                ind.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800";
+            } else if (pending) {
+                ind.textContent = `${pending} en cola`;
+                ind.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800";
+            } else {
+                ind.textContent = 'Guardado';
+                ind.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+            }
+
+            renderSelectivoCategoriesList(groups);
+        }
+
+        function renderSelectivoCategoriesList(groups) {
+            const listEl = document.getElementById('selectivoCategoriesList');
+            listEl.innerHTML = '';
+
+            if (!groups.length) {
+                listEl.innerHTML = `<div class="bg-white rounded-3xl border border-slate-200/80 p-6 text-center text-xs font-semibold text-slate-400">Aún no hay artículos con selectivo registrado.</div>`;
+                return;
+            }
+
+            groups.forEach(g => {
+                const isSelected = selectedSelectivoCategory === g.category;
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-2xl border p-3.5 transition-all ${isSelected ? 'border-bata-red ring-2 ring-bata-red/15' : 'border-slate-200/80'}`;
+
+                const top = document.createElement('div');
+                top.className = 'flex items-center justify-between gap-2';
+
+                const infoBtn = document.createElement('button');
+                infoBtn.type = 'button';
+                infoBtn.className = 'text-left min-w-0 flex-1';
+                infoBtn.innerHTML = `
+                    <div class="text-sm font-black text-slate-900 truncate">${escapeHTML(g.category)}</div>
+                    <div class="text-[11px] font-mono font-bold text-slate-500 mt-0.5">
+                        ${g.items.length} art · Dif: ${g.diffPairs > 0 ? `+${g.diffPairs}` : g.diffPairs} prs · S/ ${g.diffCost.toFixed(2)}
+                    </div>
+                `;
+                infoBtn.addEventListener('click', () => {
+                    selectedSelectivoCategory = isSelected ? 'all' : g.category;
+                    applyFilters();
+                    renderSelectivoCategoriesList(groups);
+                });
+
+                const printBtn = document.createElement('button');
+                printBtn.type = 'button';
+                printBtn.className = 'px-3 py-2 rounded-xl bg-slate-900 hover:bg-bata-red text-white text-xs font-bold active:scale-95 shrink-0 flex items-center gap-1.5';
+                printBtn.innerHTML = `<i class="fa-solid fa-print"></i> PDF`;
+                printBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    printSelectivoPdf(g.category, g.items);
+                });
+
+                top.appendChild(infoBtn);
+                top.appendChild(printBtn);
+                card.appendChild(top);
+
+                if (isSelected) {
+                    const preview = document.createElement('div');
+                    preview.className = 'mt-3 pt-2.5 border-t border-slate-100 flex flex-col gap-1.5';
+                    g.items.forEach(item => {
+                        const row = document.createElement('button');
+                        row.type = 'button';
+                        row.className = 'w-full text-left flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-xs';
+                        row.innerHTML = `
+                            <span class="font-mono font-bold text-slate-800 truncate">${escapeHTML(item.sku)} · ${escapeHTML(item.title || '')}</span>
+                            <span class="font-mono font-black shrink-0 ${Number(item.selectivo) < 0 ? 'text-red-700' : 'text-emerald-700'}">${Number(item.selectivo) > 0 ? `+${item.selectivo}` : item.selectivo}</span>
+                        `;
+                        row.addEventListener('click', () => {
+                            const found = currentDatabase.find(d => getSkuKey(d) === item.sku);
+                            if (found) renderProductCard(found);
+                        });
+                        preview.appendChild(row);
+                    });
+                    card.appendChild(preview);
+                }
+
+                listEl.appendChild(card);
             });
         }
 
-        async function discoverProductGallery(baseUrl, isBata, productRef) {
-            currentProductPhotos = [{ url: baseUrl, isBata }];
-            currentPhotoIndex = 0;
-            renderGalleryIndicators();
-
-            const candidates = buildCandidateImageUrls(baseUrl, isBata).slice(1);
-            if (!candidates.length) return;
-
-            for (const candidateUrl of candidates) {
-                if (currentMatchedProduct !== productRef) return;
-                const ok = await probeImageExists(candidateUrl);
-                if (!ok) break; // Si no existe _2, no seguimos buscando _3, _4...
-                if (currentMatchedProduct !== productRef) return;
-                currentProductPhotos.push({ url: candidateUrl, isBata });
-                renderGalleryIndicators();
-            }
+        function printSelectivoPdf(title, items) {
+            const win = window.open('', '_blank');
+            if (!win) { showToast("Permite ventanas emergentes para imprimir", "error"); return; }
+            const totalPairs = items.reduce((s, i) => s + (Number(i.selectivo) || 0), 0);
+            const totalCost = items.reduce((s, i) => s + ((Number(i.selectivo) || 0) * Number(i.unitCost || 0)), 0);
+            const rows = items.map(item => {
+                const d = Number(item.selectivo);
+                const diff = item.selectivo !== '' && !Number.isNaN(d) ? d : 0;
+                return `<tr>
+                    <td>${escapeHTML(item.sku)}</td>
+                    <td>${escapeHTML(item.category || '')}</td>
+                    <td>${escapeHTML(item.title || '')}</td>
+                    <td style="text-align:right">${item.stock}</td>
+                    <td style="text-align:right">${diff > 0 ? `+${diff}` : diff}</td>
+                    <td style="text-align:right">S/ ${Number(item.unitCost || 0).toFixed(2)}</td>
+                    <td style="text-align:right">S/ ${(diff * Number(item.unitCost || 0)).toFixed(2)}</td>
+                    <td>${escapeHTML(item.observaciones || '')}</td>
+                </tr>`;
+            }).join('');
+            win.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Selectivo - ${escapeHTML(title)}</title><style>body{font-family:Arial,sans-serif;padding:20px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #cbd5e1;padding:6px}th{background:#f1f5f9;text-align:left}</style></head><body><h2>Selectivo — ${escapeHTML(title)}</h2><p>Artículos: ${items.length} · Dif. pares: ${totalPairs} · Dif. costo: S/ ${totalCost.toFixed(2)}</p><table><thead><tr><th>SKU</th><th>Categoría</th><th>Artículo</th><th>Sistema</th><th>Selectivo</th><th>Costo</th><th>Dif. Costo</th><th>Observaciones</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print();<\/script></body></html>`);
+            win.document.close();
         }
 
-        function selectGalleryPhoto(index) {
-            if (!currentProductPhotos.length) return;
-            currentPhotoIndex = (index + currentProductPhotos.length) % currentProductPhotos.length;
-            const photo = currentProductPhotos[currentPhotoIndex];
+        function queueSelectivoEdit(immediateFlush = false) {
+            if (!currentMatchedProduct) return;
+            const sku = getSkuKey(currentMatchedProduct); if (!sku) return;
+            const selVal = document.getElementById('selectivoInput').value.trim();
+            const obsVal = document.getElementById('observacionesInput').value;
+            const stock = Number(currentMatchedProduct.totalStock ?? currentMatchedProduct.stock ?? 0);
+            const d = Number(selVal);
 
+            selectivoMap[sku] = {
+                sku,
+                title: productNameCache[sku.replace(/\D/g, '')]?.name || currentMatchedProduct.title || `Artículo ${sku}`,
+                category: currentMatchedProduct.category || 'SIN CATEGORÍA',
+                stock,
+                unitCost: Number(currentMatchedProduct.unitCost || 0),
+                selectivo: selVal,
+                observaciones: obsVal,
+                updatedAt: Date.now()
+            };
+            pendingEdits[sku] = { action: "actualizarSelectivo", articulo: sku, selectivo: selVal, observaciones: obsVal, updatedAt: Date.now() };
+            saveSelectivoStorage();
+            document.getElementById('physicalStockPreview').textContent = (selVal !== '' && !Number.isNaN(d)) ? `Físico: ${stock + d} prs` : `Teórico: ${stock} prs`;
+            updateSelectivoUI(sku);
+
+            clearTimeout(saveDebounceTimer);
+            if (immediateFlush) flushPendingEdits();
+            else saveDebounceTimer = setTimeout(flushPendingEdits, 550);
+        }
+
+        async function flushPendingEdits() {
+            if (isFlushingQueue) return;
+            const keys = Object.keys(pendingEdits); if (!keys.length) return;
+            isFlushingQueue = true; updateSelectivoUI(currentMatchedProduct ? getSkuKey(currentMatchedProduct) : null);
+            for (const sku of keys) {
+                const payload = pendingEdits[sku]; if (!payload) continue;
+                try {
+                    await fetch(URL_APPS_SCRIPT_BASE, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+                    delete pendingEdits[sku]; saveSelectivoStorage();
+                } catch (e) { break; }
+            }
+            isFlushingQueue = false; updateSelectivoUI(currentMatchedProduct ? getSkuKey(currentMatchedProduct) : null);
+        }
+
+        function setSelectivoMode(active) {
+            isSelectivoMode = active;
+            if (!active) selectedSelectivoCategory = 'all';
+            document.getElementById('brandsSection').classList.toggle('hidden', active);
+            document.getElementById('resultsSection').classList.toggle('hidden', active);
+            document.getElementById('selectivoPanel').classList.toggle('hidden', !active);
+            document.getElementById('selectivoBox').classList.toggle('hidden', !active);
+            document.getElementById('navSelectivoBtn').classList.toggle('text-bata-red', active);
+            if (currentMatchedProduct) syncSelectivoFieldsForCurrent();
+            updateSelectivoUI(currentMatchedProduct ? getSkuKey(currentMatchedProduct) : null);
+            applyFilters();
+        }
+
+        function syncSelectivoFieldsForCurrent() {
+            if (!currentMatchedProduct) return;
+            const sku = getSkuKey(currentMatchedProduct);
+            const saved = selectivoMap[sku];
+            const selVal = saved?.selectivo ?? (currentMatchedProduct.selectivo ?? '');
+            const obsVal = saved?.observaciones ?? (currentMatchedProduct.observaciones ?? '');
+            const stock = Number(currentMatchedProduct.totalStock ?? currentMatchedProduct.stock ?? 0);
+            const d = Number(selVal);
+            document.getElementById('selectivoInput').value = selVal;
+            document.getElementById('observacionesInput').value = obsVal;
+            document.getElementById('physicalStockPreview').textContent = (selVal !== '' && !Number.isNaN(d)) ? `Físico: ${stock + d} prs` : `Teórico: ${stock} prs`;
+        }
+
+        function stepArticle(delta) {
+            const list = filteredDatabase.length ? filteredDatabase : currentDatabase;
+            if (!list.length) return;
+            const curIdx = currentMatchedProduct ? list.indexOf(currentMatchedProduct) : -1;
+            const nextIdx = (curIdx + delta + list.length) % list.length;
+            renderProductCard(list[nextIdx]);
+        }
+
+        /* ============================================================
+           CATÁLOGO, GALERÍA MULTIFOTO, ESCÁNER Y VOZ
+           ============================================================ */
+        let currentProductPhotos = [], currentPhotoIndex = 0, currentDatabase = [], filteredDatabase = [];
+        let html5QrcodeScanner = null, isScanning = false, scanResolved = false, isFlashOn = false, isRecordingVoice = false;
+        let recognitionInstance = null, currentMatchedProduct = null, selectedBrand = 'all';
+        let lastX = null, lastY = null, lastZ = null, shakeCount = 0, lastShakeTime = 0;
+
+        const searchInput = document.getElementById('searchInput'), clearBtn = document.getElementById('clearBtn');
+        const voiceBtn = document.getElementById('voiceBtn'), voiceStatus = document.getElementById('voiceStatus');
+        const scanBtn = document.getElementById('scanBtn'), navVoiceBtn = document.getElementById('navVoiceBtn');
+        const catalogList = document.getElementById('catalogList'), resultsCountBadge = document.getElementById('resultsCountBadge');
+        const emptyState = document.getElementById('emptyState'), productCard = document.getElementById('productCard');
+        const cardCategory = document.getElementById('cardCategory'), cardCode = document.getElementById('cardCode');
+        const cardTitle = document.getElementById('cardTitle'), cardBrand = document.getElementById('cardBrand'), cardPrice = document.getElementById('cardPrice');
+        const stockBadge = document.getElementById('stockBadge'), totalPairs = document.getElementById('totalPairs'), ageingTag = document.getElementById('ageingTag');
+        const sizeGrid = document.getElementById('sizeGrid'), cardImage = document.getElementById('cardImage'), imageFallback = document.getElementById('imageFallback');
+        const zoomImageBtn = document.getElementById('zoomImageBtn'), cardPhotoBox = document.getElementById('cardPhotoBox');
+        const statusBadge = document.getElementById('statusBadge'), statusText = document.getElementById('statusText'), statusDot = document.getElementById('statusDot');
+        const refreshDataBtn = document.getElementById('refreshDataBtn'), scannerModal = document.getElementById('scannerModal');
+        const closeScannerBtn = document.getElementById('closeScannerBtn'), manualInputBtn = document.getElementById('manualInputBtn');
+        const flashToggleBtn = document.getElementById('flashToggleBtn'), flashIcon = document.getElementById('flashIcon'), scannerFeedbackText = document.getElementById('scannerFeedbackText');
+        const speakStockBtn = document.getElementById('speakStockBtn'), copyCodeBtn = document.getElementById('copyCodeBtn');
+        const imageModal = document.getElementById('imageModal'), zoomStage = document.getElementById('zoomStage'), modalPreviewImage = document.getElementById('modalPreviewImage');
+        const modalImageCaption = document.getElementById('modalImageCaption'), modalPhotoCounter = document.getElementById('modalPhotoCounter');
+        const modalThumbsRow = document.getElementById('modalThumbsRow'), prevPhotoBtn = document.getElementById('prevPhotoBtn'), nextPhotoBtn = document.getElementById('nextPhotoBtn');
+        const resetZoomBtn = document.getElementById('resetZoomBtn'), closeImageModalBtn = document.getElementById('closeImageModalBtn');
+
+        window.addEventListener('popstate', () => {
+            if (!scannerModal.classList.contains('hidden')) { stopCameraScanner(); return; }
+            if (!imageModal.classList.contains('hidden')) imageModal.classList.add('hidden');
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLocalDatabase(); fetchLiveInventoryData(); flushPendingEdits();
+            setupPreciseShake(); setupZoomGestures(); setupQuickVoiceTriggers();
+
+            document.getElementById('navSelectivoBtn').addEventListener('click', () => setSelectivoMode(true));
+            document.getElementById('navResetBtn').addEventListener('click', () => {
+                setSelectivoMode(false); searchInput.value = ''; clearBtn.classList.add('hidden'); applyFilters();
+            });
+            document.getElementById('prevArticleBtn').addEventListener('click', () => stepArticle(-1));
+            document.getElementById('nextArticleBtn').addEventListener('click', () => stepArticle(1));
+            document.getElementById('flushQueueBtn').addEventListener('click', () => flushPendingEdits().then(() => showToast("Cola sincronizada", "success")));
+            document.getElementById('printAllSelectivoBtn').addEventListener('click', () => {
+                const { entries } = getSelectivoGroups();
+                if (!entries.length) { showToast("No hay artículos en selectivo", "info"); return; }
+                printSelectivoPdf("General", entries);
+            });
+
+            const selInput = document.getElementById('selectivoInput'), obsInput = document.getElementById('observacionesInput');
+            document.getElementById('stepMinusBtn').addEventListener('click', () => { selInput.value = String(Number(selInput.value || 0) - 1); queueSelectivoEdit(true); });
+            document.getElementById('stepPlusBtn').addEventListener('click', () => { selInput.value = String(Number(selInput.value || 0) + 1); queueSelectivoEdit(true); });
+            document.getElementById('stepZeroBtn').addEventListener('click', () => { selInput.value = '0'; queueSelectivoEdit(true); });
+            selInput.addEventListener('input', () => queueSelectivoEdit(false));
+            selInput.addEventListener('blur', () => queueSelectivoEdit(true));
+            obsInput.addEventListener('input', () => queueSelectivoEdit(false));
+            obsInput.addEventListener('blur', () => queueSelectivoEdit(true));
+            document.querySelectorAll('.obs-chip').forEach(c => c.addEventListener('click', () => {
+                const n = c.dataset.note, cur = obsInput.value.trim();
+                if (!cur.includes(n)) { obsInput.value = cur ? `${cur}; ${n}` : n; queueSelectivoEdit(true); }
+            }));
+
+            let sx = 0, dx = 0, tracking = false;
+            productCard.addEventListener('touchstart', (e) => {
+                if (!isSelectivoMode || ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+                sx = e.touches[0].clientX; dx = 0; tracking = true;
+            }, { passive: true });
+            productCard.addEventListener('touchmove', (e) => {
+                if (!tracking) return; dx = e.touches[0].clientX - sx;
+                if (Math.abs(dx) > 14) productCard.style.transform = `translateX(${dx * 0.35}px)`;
+            }, { passive: true });
+            productCard.addEventListener('touchend', () => {
+                if (!tracking) return; tracking = false; productCard.style.transform = '';
+                if (dx < -70) stepArticle(1); else if (dx > 70) stepArticle(-1);
+            }, { passive: true });
+
+            window.addEventListener('click', () => obtenerAudioContext(), { once: true });
+            window.addEventListener('touchstart', () => obtenerAudioContext(), { once: true });
+            window.addEventListener('online', () => { showToast("Conexión restaurada", "success"); flushPendingEdits(); });
+            if (new URLSearchParams(window.location.search).get('mic') === '1') setTimeout(() => startVoiceRecognition(), 400);
+        });
+
+        function loadLocalDatabase() {
+            try {
+                const rows = extractRowsFromPayload(JSON.parse(localStorage.getItem(URL_APPS_STORAGE_KEY) || 'null'));
+                if (rows?.length) { currentDatabase = rows.map(enrichItemFields); hydrateSelectivoFromServer(currentDatabase); setConnectionStatus('connected', `${currentDatabase.length} ítems (Offline)`); applyFilters(); }
+            } catch (e) {}
+            updateSelectivoUI(null);
+        }
+
+        async function fetchLiveInventoryData() {
+            if (!currentDatabase.length) setConnectionStatus('connecting', 'Conectando...');
+            try {
+                const rows = extractRowsFromPayload(await (await fetch(URL_APPS_SCRIPT, { redirect: "follow" })).json());
+                if (rows?.length) { currentDatabase = rows.map(enrichItemFields); localStorage.setItem(URL_APPS_STORAGE_KEY, JSON.stringify(currentDatabase)); hydrateSelectivoFromServer(currentDatabase); setConnectionStatus('connected', `${currentDatabase.length} ítems`); applyFilters(); }
+                else if (!currentDatabase.length) setConnectionStatus('error', 'Sin datos');
+            } catch (e) { setConnectionStatus(currentDatabase.length ? 'connected' : 'error', currentDatabase.length ? `${currentDatabase.length} ítems (Offline)` : 'Sin conexión'); }
+        }
+
+        function setConnectionStatus(state, message) {
+            statusText.textContent = message;
+            statusBadge.className = state === 'connected' ? "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200/80"
+                : (state === 'connecting' ? "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-600 border border-amber-200/80"
+                : "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-200/80");
+            statusDot.className = state === 'error' ? "w-2 h-2 rounded-full bg-red-500" : `w-2 h-2 rounded-full ${state === 'connected' ? 'bg-emerald-500' : 'bg-amber-500'} animate-pulse`;
+        }
+
+        refreshDataBtn.addEventListener('click', () => {
+            refreshDataBtn.querySelector('i').classList.add('animate-spin');
+            Promise.all([fetchLiveInventoryData(), flushPendingEdits()]).finally(() => setTimeout(() => { refreshDataBtn.querySelector('i').classList.remove('animate-spin'); showToast("Sincronizado", "success"); }, 400));
+        });
+
+        function getProductBrand(item) { return item._brand || (item._brand = computeBrand(item)); }
+        searchInput.addEventListener('input', (e) => { clearBtn.classList.toggle('hidden', !e.target.value.trim()); applyFilters(); });
+        clearBtn.addEventListener('click', () => { searchInput.value = ''; clearBtn.classList.add('hidden'); applyFilters(); searchInput.focus(); });
+
+        document.querySelectorAll('.brand-chip').forEach(btn => btn.addEventListener('click', () => {
+            document.querySelectorAll('.brand-chip').forEach(b => b.removeAttribute('data-active'));
+            btn.setAttribute('data-active', 'true'); selectedBrand = btn.dataset.brand;
+            requestAnimationFrame(() => applyFilters());
+        }));
+
+        function applyFilters() {
+            const q = searchInput.value.trim().toLowerCase(), ex = extractSkuFromEan13(q);
+            filteredDatabase = currentDatabase.filter(item => {
+                const sku = String(item.sku || '').toLowerCase();
+                const title = String(item.title || '').toLowerCase();
+                const cat = String(item.category || '').toLowerCase();
+                const mq = !q || sku.includes(q) || (ex && sku.includes(ex)) || title.includes(q) || cat.includes(q);
+                const mb = isSelectivoMode || selectedBrand === 'all' || getProductBrand(item).toLowerCase() === selectedBrand.toLowerCase();
+                const mc = !isSelectivoMode || selectedSelectivoCategory === 'all' || String(item.category || '').trim() === selectedSelectivoCategory;
+                return mq && mb && mc;
+            });
+            renderCatalogList(filteredDatabase);
+            if (filteredDatabase.length === 1) renderProductCard(filteredDatabase[0]);
+            else if (!filteredDatabase.length) showNotFoundState(q);
+        }
+
+        function renderCatalogList(items) {
+            catalogList.innerHTML = ''; resultsCountBadge.textContent = items.length;
+            if (!items.length) { catalogList.innerHTML = `<div class="p-4 text-center text-xs font-semibold text-slate-400 bg-white rounded-2xl border border-slate-100">Sin resultados en catálogo</div>`; return; }
+            const createCard = (item) => {
+                const totalStock = item.sizes ? Object.values(item.sizes).reduce((a, b) => a + Number(b), 0) : (Number(item.totalStock) || 0);
+                const cleanKey = String(item.sku || '').replace(/\D/g, '');
+                const thumbUrl = productNameCache[cleanKey]?.image || getProductImageUrl(item.sku, 1);
+                const div = document.createElement('div');
+                div.className = "product-card bg-white p-3 rounded-2xl border border-slate-100 shadow-soft cursor-pointer flex items-center justify-between hover:border-bata-red transition-all";
+                div.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-12 h-12 rounded-xl bg-[#F0F0F0] border border-slate-100 flex items-center justify-center shrink-0 overflow-hidden p-1">
+                            ${thumbUrl
+                                ? `<img src="${thumbUrl}" loading="lazy" alt="${escapeHTML(item.sku || '')}" class="w-full h-full object-contain mix-blend-multiply" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">`
+                                : ''}
+                            <i class="fa-solid fa-shoe-prints text-slate-400 text-sm ${thumbUrl ? 'hidden' : ''}"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h4 class="bata-name text-xs font-black text-slate-900 truncate" data-sku="${cleanKey}">${escapeHTML(productNameCache[cleanKey]?.name || item.title || 'Artículo')}</h4>
+                            <p class="text-[11px] font-mono font-bold text-slate-600">SKU: ${escapeHTML(item.sku || '-')}</p>
+                            <p class="text-[10px] font-semibold text-slate-400 truncate">${escapeHTML(item.category || '')}</p>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded-full uppercase ${totalStock > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">${totalStock > 0 ? `${totalStock} prs` : 'Agotado'}</span>
+                        <div class="text-xs font-black text-slate-900 mt-1">${escapeHTML(item.price || '')}</div>
+                    </div>`;
+                div.addEventListener('click', () => { renderProductCard(item); document.getElementById('detailSection').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+                return div;
+            };
+            if (!isSelectivoMode && selectedBrand === 'all') {
+                const groups = {}; items.forEach(item => (groups[getProductBrand(item)] = groups[getProductBrand(item)] || []).push(item));
+                Object.keys(groups).sort().forEach(brand => {
+                    const h = document.createElement('div'); h.className = "text-[10px] font-black text-slate-400 uppercase tracking-widest mt-3 mb-1 px-1 flex justify-between";
+                    h.innerHTML = `<span>${escapeHTML(brand)}</span><span class="bg-slate-100 px-2 py-0.5 rounded text-[9px]">${groups[brand].length}</span>`;
+                    catalogList.appendChild(h); groups[brand].forEach(item => catalogList.appendChild(createCard(item)));
+                });
+            } else items.forEach(item => catalogList.appendChild(createCard(item)));
+            items.slice(0, 60).forEach(item => {
+                const k = String(item.sku || '').replace(/\D/g, '');
+                if (k && !isCacheValid(productNameCache[k])) queueBataName(k, (info) => { const el = catalogList.querySelector(`.bata-name[data-sku="${k}"]`); if (el && info?.name) el.textContent = info.name; });
+            });
+        }
+
+        function escapeHTML(t) { return String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+        function showNotFoundState(q) { emptyState.classList.remove('hidden'); productCard.classList.add('hidden'); emptyState.innerHTML = `<div class="w-14 h-14 bg-amber-50 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-3 border border-amber-100"><i class="fa-solid fa-triangle-exclamation text-xl"></i></div><h3 class="text-sm font-black text-slate-800">Artículo No Encontrado</h3><p class="text-xs text-slate-400 mt-1">Sin resultados para "<span class="font-bold text-bata-red">${escapeHTML(q)}</span>".</p>`; }
+
+        function handleImageError(img) { img.classList.add('hidden'); imageFallback.classList.remove('hidden'); }
+        function getOriginalProductImageUrl(sku, angle = 1) { return sku ? `https://intranet.emcomer.pe/INTER/TONW/FotosArticulos/${String(sku).trim()}_${angle}.JPG` : ''; }
+        function getProductImageUrl(sku, angle = 1) { const u = getOriginalProductImageUrl(sku, angle); return u ? `https://images.weserv.nl/?url=${u}` : ''; }
+
+        function buildProductGallery(product, bataUrl) {
+            const sku = String(product.sku || '').trim();
+            const list = [];
+            if (bataUrl) list.push({ url: bataUrl, isBata: true, label: 'Bata' });
+            [1, 2, 3, 4].forEach(n => {
+                const orig = getOriginalProductImageUrl(sku, n);
+                if (orig) list.push({ url: orig, isBata: false, label: `Foto ${n}` });
+            });
+            return list;
+        }
+
+        function loadProductGallery(product, bataUrl) {
+            const candidates = buildProductGallery(product, bataUrl);
+            currentProductPhotos = candidates.slice(0, 1);
+            currentPhotoIndex = 0;
+
+            if (!candidates.length) { handleImageError(cardImage); return; }
+
+            const first = candidates[0];
+            cardImage.dataset.fromBata = first.isBata ? 'true' : '';
+            if (!first.isBata) delete cardImage.dataset.fromBata;
             cardImage.classList.remove('hidden');
             imageFallback.classList.add('hidden');
-            if (photo.isBata) {
-                cardImage.dataset.fromBata = 'true';
-                cardImage.removeAttribute('crossorigin');
-                cardImage.onload = null;
-            } else {
-                delete cardImage.dataset.fromBata;
-            }
-            cardImage.src = photo.url;
+            cardImage.onerror = () => handleImageError(cardImage);
+            cardImage.src = first.url;
 
+            // Verifica en segundo plano qué ángulos extra existen para armar la galería
+            const verified = [first];
+            const rest = candidates.slice(1);
+            let done = 0;
+            if (!rest.length) { renderGalleryIndicators(); return; }
+
+            rest.forEach((cand) => {
+                const probe = new Image();
+                probe.onload = () => {
+                    verified.push(cand);
+                    currentProductPhotos = verified.slice();
+                    renderGalleryIndicators();
+                    if (!imageModal.classList.contains('hidden')) updateModalGalleryUI();
+                };
+                probe.onerror = () => {
+                    done++;
+                    if (done === rest.length && verified.length === 1) renderGalleryIndicators();
+                };
+                probe.src = cand.url;
+            });
+        }
+
+        function selectGalleryPhoto(i) {
+            if (!currentProductPhotos.length) return;
+            currentPhotoIndex = (i + currentProductPhotos.length) % currentProductPhotos.length;
+            const photo = currentProductPhotos[currentPhotoIndex];
+            if (photo.isBata) cardImage.dataset.fromBata = 'true';
+            else delete cardImage.dataset.fromBata;
+            cardImage.classList.remove('hidden');
+            imageFallback.classList.add('hidden');
+            cardImage.src = photo.url;
             renderGalleryIndicators();
             if (!imageModal.classList.contains('hidden')) {
                 modalPreviewImage.src = photo.url;
@@ -782,1069 +1121,155 @@
         }
 
         function renderGalleryIndicators() {
-            const total = currentProductPhotos.length;
-            const counterBadge = document.getElementById('photoCounterBadge');
-            const thumbsRow = document.getElementById('cardThumbsRow');
-
-            if (total <= 1) {
-                counterBadge.classList.add('hidden');
-                thumbsRow.classList.add('hidden');
-                thumbsRow.innerHTML = '';
-                return;
-            }
-
-            counterBadge.textContent = `${currentPhotoIndex + 1}/${total}`;
-            counterBadge.classList.remove('hidden');
-            thumbsRow.classList.remove('hidden');
-            thumbsRow.innerHTML = '';
-
+            const total = currentProductPhotos.length, badge = document.getElementById('photoCounterBadge'), row = document.getElementById('cardThumbsRow');
+            if (total <= 1) { badge.classList.add('hidden'); row.classList.add('hidden'); return; }
+            badge.textContent = `${currentPhotoIndex + 1}/${total}`; badge.classList.remove('hidden'); row.classList.remove('hidden'); row.innerHTML = '';
             currentProductPhotos.forEach((p, idx) => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = `w-8 h-8 rounded-lg border overflow-hidden p-0.5 bg-white transition-all ${
-                    idx === currentPhotoIndex ? 'border-bata-red ring-2 ring-bata-red/30 scale-105' : 'border-slate-200 opacity-70 hover:opacity-100'
-                }`;
-                btn.innerHTML = `<img src="${p.url}" alt="Vista ${idx + 1}" class="w-full h-full object-contain">`;
-                btn.addEventListener('click', (ev) => {
-                    ev.stopPropagation();
-                    selectGalleryPhoto(idx);
-                });
-                thumbsRow.appendChild(btn);
+                const b = document.createElement('button'); b.type = 'button';
+                b.className = `w-9 h-9 rounded-lg border overflow-hidden p-0.5 bg-white ${idx === currentPhotoIndex ? 'border-bata-red ring-2 ring-bata-red/30' : 'border-slate-200 opacity-70'}`;
+                b.innerHTML = `<img src="${p.url}" class="w-full h-full object-contain">`;
+                b.addEventListener('click', (e) => { e.stopPropagation(); selectGalleryPhoto(idx); });
+                row.appendChild(b);
             });
         }
 
-        /* ============================================================
-           ESTADO GLOBAL
-           ============================================================ */
-        let currentDatabase = [];
-        let filteredDatabase = [];
-        let html5QrcodeScanner = null;
-        let isScanning = false;
-        let scanResolved = false;
-        let isFlashOn = false;
-        let isRecordingVoice = false;
-        let recognitionInstance = null;
-        let currentMatchedProduct = null;
-        let selectedBrand = 'all';
-
-        let lastX = null, lastY = null, lastZ = null;
-        let shakeCount = 0;
-        let lastShakeTime = 0;
-
-        const searchInput = document.getElementById('searchInput');
-        const clearBtn = document.getElementById('clearBtn');
-        const voiceBtn = document.getElementById('voiceBtn');
-        const voiceStatus = document.getElementById('voiceStatus');
-        const scanBtn = document.getElementById('scanBtn');
-        const centerScanNav = document.getElementById('centerScanNav');
-        const navVoiceBtn = document.getElementById('navVoiceBtn');
-        const catalogList = document.getElementById('catalogList');
-        const resultsCountBadge = document.getElementById('resultsCountBadge');
-
-        const emptyState = document.getElementById('emptyState');
-        const productCard = document.getElementById('productCard');
-
-        const cardCategory = document.getElementById('cardCategory');
-        const cardCode = document.getElementById('cardCode');
-        const cardTitle = document.getElementById('cardTitle');
-        const cardBrand = document.getElementById('cardBrand');
-        const cardPrice = document.getElementById('cardPrice');
-        const stockBadge = document.getElementById('stockBadge');
-        const totalPairs = document.getElementById('totalPairs');
-        const ageingTag = document.getElementById('ageingTag');
-        const sizeGrid = document.getElementById('sizeGrid');
-        const cardImage = document.getElementById('cardImage');
-        const imageFallback = document.getElementById('imageFallback');
-        const zoomImageBtn = document.getElementById('zoomImageBtn');
-        const cardPhotoBox = document.getElementById('cardPhotoBox');
-
-        const statusBadge = document.getElementById('statusBadge');
-        const statusText = document.getElementById('statusText');
-        const statusDot = document.getElementById('statusDot');
-        const refreshDataBtn = document.getElementById('refreshDataBtn');
-
-        const scannerModal = document.getElementById('scannerModal');
-        const closeScannerBtn = document.getElementById('closeScannerBtn');
-        const manualInputBtn = document.getElementById('manualInputBtn');
-        const flashToggleBtn = document.getElementById('flashToggleBtn');
-        const flashIcon = document.getElementById('flashIcon');
-        const scannerFeedbackText = document.getElementById('scannerFeedbackText');
-
-        const speakStockBtn = document.getElementById('speakStockBtn');
-        const copyCodeBtn = document.getElementById('copyCodeBtn');
-        const imageModal = document.getElementById('imageModal');
-        const zoomStage = document.getElementById('zoomStage');
-        const modalPreviewImage = document.getElementById('modalPreviewImage');
-        const modalImageCaption = document.getElementById('modalImageCaption');
-        const modalPhotoCounter = document.getElementById('modalPhotoCounter');
-        const modalThumbsRow = document.getElementById('modalThumbsRow');
-        const prevPhotoBtn = document.getElementById('prevPhotoBtn');
-        const nextPhotoBtn = document.getElementById('nextPhotoBtn');
-        const resetZoomBtn = document.getElementById('resetZoomBtn');
-        const closeImageModalBtn = document.getElementById('closeImageModalBtn');
-
-        window.addEventListener('popstate', () => {
-            if (!scannerModal.classList.contains('hidden')) {
-                stopCameraScanner();
-                return;
-            }
-            if (!imageModal.classList.contains('hidden')) {
-                imageModal.classList.add('hidden');
-            }
-        });
-
-        window.addEventListener('DOMContentLoaded', () => {
-            loadLocalDatabase();
-            fetchLiveInventoryData();
-            setupPreciseShake();
-            setupZoomGestures();
-            setupQuickVoiceTriggers();
-
-            const unlock = () => obtenerAudioContext();
-            window.addEventListener('click', unlock, { once: true });
-            window.addEventListener('touchstart', unlock, { once: true });
-
-            // Acceso directo por URL (?mic=1)
-            const params = new URLSearchParams(window.location.search);
-            if (params.get('mic') === '1') {
-                setTimeout(() => startVoiceRecognition(), 400);
-            }
-        });
-
-        function loadLocalDatabase() {
-            try {
-                const cachedData = localStorage.getItem(URL_APPS_STORAGE_KEY);
-                if (cachedData) {
-                    const parsed = JSON.parse(cachedData);
-                    const rows = extractRowsFromPayload(parsed);
-                    if (rows && rows.length > 0) {
-                        currentDatabase = rows.map(enrichItemFields);
-                        setConnectionStatus('connected', `${currentDatabase.length} ítems (Offline)`);
-                        applyFilters();
-                    }
-                }
-            } catch (e) {}
-        }
-
-        async function fetchLiveInventoryData() {
-            if (currentDatabase.length === 0) {
-                setConnectionStatus('connecting', 'Conectando...');
-            }
-            try {
-                const response = await fetch(URL_APPS_SCRIPT, { redirect: "follow" });
-                const data = await response.json();
-                const rows = extractRowsFromPayload(data);
-                if (rows && rows.length > 0) {
-                    const enriched = rows.map(enrichItemFields);
-                    currentDatabase = enriched;
-                    localStorage.setItem(URL_APPS_STORAGE_KEY, JSON.stringify(enriched));
-                    setConnectionStatus('connected', `${enriched.length} ítems`);
-                    applyFilters();
-                } else if (currentDatabase.length === 0) {
-                    setConnectionStatus('error', 'Sin datos');
-                }
-            } catch (e) {
-                if (currentDatabase.length === 0) {
-                    setConnectionStatus('error', 'Sin conexión');
-                } else {
-                    setConnectionStatus('connected', `${currentDatabase.length} ítems (Offline)`);
-                }
-            }
-        }
-
-        function setConnectionStatus(state, message) {
-            statusText.textContent = message;
-            if (state === 'connected') {
-                statusBadge.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200/80";
-                statusDot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
-            } else if (state === 'connecting') {
-                statusBadge.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-600 border border-amber-200/80";
-                statusDot.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse";
-            } else {
-                statusBadge.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-600 border border-red-200/80";
-                statusDot.className = "w-2 h-2 rounded-full bg-red-500";
-            }
-        }
-
-        function triggerRefresh() {
-            refreshDataBtn.querySelector('i').classList.add('animate-spin');
-            fetchLiveInventoryData().finally(() => {
-                setTimeout(() => {
-                    refreshDataBtn.querySelector('i').classList.remove('animate-spin');
-                    showToast("Base de datos sincronizada", "success");
-                }, 500);
-            });
-        }
-
-        refreshDataBtn.addEventListener('click', triggerRefresh);
-        document.getElementById('navResetBtn').addEventListener('click', () => {
-            searchInput.value = '';
-            clearBtn.classList.add('hidden');
-            applyFilters();
-        });
-
-        /* ============================================================
-           BÚSQUEDA Y FILTRADO POR MARCA (INCLUYE SKECHERS Y OTRAS)
-           ============================================================ */
-        function getProductBrand(item) {
-            const cleanSku = String(item.sku || '').replace(/\D/g, '');
-            const cached = productNameCache[cleanSku];
-            let b = '';
-
-            if (cached && cached.brand) b = cached.brand.toLowerCase();
-            else if (item.brand) b = item.brand.toLowerCase();
-            else b = `${item.title || ''} ${item.category || ''}`.toLowerCase();
-
-            if (b.includes('adidas')) return 'Adidas';
-            if (b.includes('skecher')) return 'Skechers';
-            if (b.includes('north star')) return 'North Star';
-            if (b.includes('bubblegummers')) return 'Bubblegummers';
-            if (b.includes('weinbrenner')) return 'Weinbrenner';
-            if (b.includes('power')) return 'Power';
-            if (b.includes('bata')) return 'Bata';
-
-            return 'Otras';
-        }
-
-        searchInput.addEventListener('input', (e) => {
-            if (e.target.value.trim().length > 0) {
-                clearBtn.classList.remove('hidden');
-            } else {
-                clearBtn.classList.add('hidden');
-            }
-            applyFilters();
-        });
-
-        clearBtn.addEventListener('click', () => {
-            searchInput.value = '';
-            clearBtn.classList.add('hidden');
-            applyFilters();
-            searchInput.focus();
-        });
-
-        document.querySelectorAll('.brand-chip').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.brand-chip').forEach(b => {
-                    b.classList.remove('active', 'bg-slate-900', 'text-white');
-                    b.classList.add('bg-white', 'text-slate-700');
-                });
-                btn.classList.add('active', 'bg-slate-900', 'text-white');
-                btn.classList.remove('bg-white', 'text-slate-700');
-
-                selectedBrand = btn.dataset.brand;
-                applyFilters();
-            });
-        });
-
-        function applyFilters() {
-            const rawQuery = searchInput.value.trim().toLowerCase();
-            const extractedSku = extractSkuFromEan13(rawQuery);
-
-            filteredDatabase = currentDatabase.filter(item => {
-                const sku = item.sku ? String(item.sku).toLowerCase() : '';
-                const title = item.title ? String(item.title).toLowerCase() : '';
-                const category = item.category ? String(item.category).toLowerCase() : '';
-
-                const matchesQuery = !rawQuery ||
-                    sku.includes(rawQuery) ||
-                    (extractedSku && sku.includes(extractedSku)) ||
-                    title.includes(rawQuery) ||
-                    category.includes(rawQuery);
-
-                const itemBrand = getProductBrand(item);
-                const matchesBrand = selectedBrand === 'all' ||
-                    itemBrand.toLowerCase() === selectedBrand.toLowerCase();
-
-                return matchesQuery && matchesBrand;
-            });
-
-            renderCatalogList(filteredDatabase);
-
-            if (filteredDatabase.length === 1) {
-                renderProductCard(filteredDatabase[0]);
-            } else if (filteredDatabase.length === 0) {
-                showNotFoundState(rawQuery);
-            }
-        }
-
-        /* ============================================================
-           LISTA DEL CATÁLOGO
-           ============================================================ */
-        function renderCatalogList(items) {
-            catalogList.innerHTML = '';
-            resultsCountBadge.textContent = items.length;
-
-            if (items.length === 0) {
-                catalogList.innerHTML = `<div class="p-4 text-center text-xs font-semibold text-slate-400 bg-white rounded-2xl border border-slate-100">Sin resultados en catálogo</div>`;
-                return;
-            }
-
-            const createCard = (item) => {
-                const totalStock = item.sizes
-                    ? Object.values(item.sizes).reduce((a, b) => a + Number(b), 0)
-                    : (Number(item.totalStock) || 0);
-
-                const skuKey = String(item.sku || '').trim();
-                const cleanKey = skuKey.replace(/\D/g, '');
-                const cached = productNameCache[cleanKey];
-                const hasCachedName = cached && cached.name;
-                const displayTitle = hasCachedName ? cached.name : (item.title || 'Artículo');
-
-                const div = document.createElement('div');
-                div.className = "product-card bg-white p-3 rounded-2xl border border-slate-100 shadow-soft cursor-pointer flex items-center justify-between hover:border-bata-red transition-all";
-
-                div.innerHTML = `
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-shoe-prints text-slate-400 text-sm"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <h4 class="bata-name ${hasCachedName ? 'is-resolved' : ''} text-xs font-black text-slate-900 truncate"
-                                data-sku="${cleanKey}">${escapeHTML(displayTitle)}</h4>
-                            <p class="text-xs font-mono font-bold text-slate-600">SKU: ${escapeHTML(item.sku || '-')}</p>
-                        </div>
-                    </div>
-                    <div class="text-right shrink-0">
-                        <span class="text-[10px] font-black px-2 py-0.5 rounded-full uppercase ${totalStock > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
-                            ${totalStock > 0 ? `${totalStock} prs` : 'Agotado'}
-                        </span>
-                        <div class="text-xs font-black text-slate-900 mt-1">${escapeHTML(item.price || '')}</div>
-                    </div>
-                `;
-
-                div.addEventListener('click', () => {
-                    renderProductCard(item);
-                    document.getElementById('detailSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
-                return div;
-            };
-
-            if (selectedBrand === 'all') {
-                const groups = {};
-                items.forEach(item => {
-                    const brand = getProductBrand(item);
-                    if (!groups[brand]) groups[brand] = [];
-                    groups[brand].push(item);
-                });
-
-                Object.keys(groups).sort().forEach(brand => {
-                    const header = document.createElement('div');
-                    header.className = "text-[10px] font-black text-slate-400 uppercase tracking-widest mt-3 mb-1 px-1 flex justify-between items-center";
-                    header.innerHTML = `<span>${escapeHTML(brand)}</span> <span class="bg-slate-100 px-2 py-0.5 rounded text-[9px]">${groups[brand].length}</span>`;
-                    catalogList.appendChild(header);
-
-                    groups[brand].forEach(item => {
-                        catalogList.appendChild(createCard(item));
-                    });
-                });
-            } else {
-                items.forEach(item => {
-                    catalogList.appendChild(createCard(item));
-                });
-            }
-
-            prefetchAllCatalogNames(items);
-        }
-
-        function prefetchAllCatalogNames(items) {
-            items.forEach(item => {
-                const skuKey = String(item.sku || '').trim().replace(/\D/g, '');
-                if (!skuKey) return;
-
-                const cached = productNameCache[skuKey];
-                if (cached && isCacheValid(cached)) return;
-
-                queueBataName(skuKey, (info) => {
-                    const el = catalogList.querySelector(`.bata-name[data-sku="${skuKey}"]`);
-                    if (el && info && info.name) {
-                        el.textContent = info.name;
-                        el.classList.add('is-resolved');
-                    }
-                });
-            });
-        }
-
-        function escapeHTML(t) {
-            return String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-        }
-
-        function showNotFoundState(query) {
-            emptyState.classList.remove('hidden');
-            productCard.classList.add('hidden');
-            emptyState.innerHTML = `
-                <div class="w-14 h-14 bg-amber-50 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-3 border border-amber-100">
-                    <i class="fa-solid fa-triangle-exclamation text-xl"></i>
-                </div>
-                <h3 class="text-sm font-black text-slate-800">Artículo No Encontrado</h3>
-                <p class="text-xs text-slate-400 max-w-xs mx-auto mt-1 leading-relaxed font-medium">
-                    No existen resultados para "<span class="font-bold text-bata-red">${escapeHTML(query)}</span>". Verifica el SKU o cambia los filtros.
-                </p>
-            `;
-        }
-
-        /* ============================================================
-           IMÁGENES
-           ============================================================ */
-        function handleImageError(imgElement) {
-            imgElement.classList.add('hidden');
-            if (imageFallback) imageFallback.classList.remove('hidden');
-        }
-
-        function getOriginalProductImageUrl(sku) {
-            if (!sku) return '';
-            const cleanSku = String(sku).trim();
-            return `https://intranet.emcomer.pe/INTER/TONW/FotosArticulos/${cleanSku}_1.JPG`;
-        }
-
-        function getProductImageUrl(sku) {
-            const originalUrl = getOriginalProductImageUrl(sku);
-            if (!originalUrl) return '';
-            return `https://images.weserv.nl/?url=${originalUrl}`;
-        }
-
-        function removeWhiteBackground(imgElement, sku) {
-            if (!imgElement || imgElement.dataset.processedSku === String(sku)) return;
-            imgElement.dataset.processedSku = String(sku);
-            try {
-                const canvas = document.createElement('canvas');
-                const ctx = canvas.getContext('2d', { willReadFrequently: true });
-                canvas.width = imgElement.naturalWidth;
-                canvas.height = imgElement.naturalHeight;
-                if (!canvas.width || !canvas.height) return;
-                ctx.drawImage(imgElement, 0, 0);
-                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                const data = imageData.data;
-                const width = canvas.width, height = canvas.height;
-                const visited = new Uint8Array(width * height);
-                const queue = new Int32Array(width * height);
-                let head = 0, tail = 0;
-                const minWhite = 238;
-
-                const enqueue = (x, y) => {
-                    if (x < 0 || y < 0 || x >= width || y >= height) return;
-                    const pos = y * width + x;
-                    if (visited[pos]) return;
-                    const i = pos * 4;
-                    if (data[i] >= minWhite && data[i + 1] >= minWhite && data[i + 2] >= minWhite) {
-                        visited[pos] = 1;
-                        queue[tail++] = pos;
-                    }
-                };
-
-                for (let x = 0; x < width; x++) { enqueue(x, 0); enqueue(x, height - 1); }
-                for (let y = 0; y < height; y++) { enqueue(0, y); enqueue(width - 1, y); }
-
-                while (head < tail) {
-                    const pos = queue[head++];
-                    data[pos * 4 + 3] = 0;
-                    const x = pos % width, y = Math.floor(pos / width);
-                    enqueue(x + 1, y); enqueue(x - 1, y); enqueue(x, y + 1); enqueue(x, y - 1);
-                }
-
-                ctx.putImageData(imageData, 0, 0);
-                imgElement.onload = null;
-                imgElement.src = canvas.toDataURL('image/png');
-            } catch (err) {}
-        }
-
-        function applyBataImage(bataUrl, product) {
-            if (!bataUrl) { applyLocalImage(product); return; }
-
-            cardImage.dataset.fromBata = 'true';
-            cardImage.dataset.bataUrl = bataUrl;
-            delete cardImage.dataset.processedSku;
-            cardImage.removeAttribute('crossorigin');
-
-            cardImage.classList.remove('hidden');
-            imageFallback.classList.add('hidden');
-
-            cardImage.onload = null;
-            cardImage.onerror = () => {
-                delete cardImage.dataset.fromBata;
-                applyLocalImage(product);
-            };
-            cardImage.src = bataUrl;
-            discoverProductGallery(bataUrl, true, product);
-        }
-
-        function applyLocalImage(product) {
-            const originalImageUrl = product.imageUrl || getOriginalProductImageUrl(product.sku);
-            const imageUrl = product.imageUrl || getProductImageUrl(product.sku);
-
-            cardImage.crossOrigin = 'anonymous';
-            delete cardImage.dataset.fromBata;
-            delete cardImage.dataset.bataUrl;
-            delete cardImage.dataset.processedSku;
-            cardImage.onload = () => removeWhiteBackground(cardImage, product.sku);
-            cardImage.onerror = () => {
-                if (cardImage.src !== originalImageUrl) {
-                    cardImage.onerror = () => handleImageError(cardImage);
-                    cardImage.src = originalImageUrl;
-                } else {
-                    handleImageError(cardImage);
-                }
-            };
-            cardImage.classList.remove('hidden');
-            imageFallback.classList.add('hidden');
-            cardImage.src = imageUrl;
-            discoverProductGallery(originalImageUrl, false, product);
-        }
-
-        /* ============================================================
-           TARJETA DEL PRODUCTO
-           ============================================================ */
         function renderProductCard(product) {
-            currentMatchedProduct = product;
-            emptyState.classList.add('hidden');
-            productCard.classList.remove('hidden');
+            currentMatchedProduct = product; emptyState.classList.add('hidden'); productCard.classList.remove('hidden');
+            const cleanSku = getSkuKey(product).replace(/\D/g, ''), cached = productNameCache[cleanSku];
+            loadProductGallery(product, cached?.image || '');
 
-            const cleanSku = String(product.sku || '').trim().replace(/\D/g, '');
-            const cached = productNameCache[cleanSku];
+            cardCategory.textContent = product.category || 'CALZADO'; cardCode.textContent = product.sku || '-'; cardPrice.textContent = product.price || 'S/ 0.00';
+            ageingTag.textContent = product.ageingDays ? `Antigüedad: ${product.ageingDays}` : 'Antigüedad: N/A'; cardBrand.textContent = `Marca: ${getProductBrand(product)}`;
+            cardTitle.textContent = cached?.name || product.title || `Artículo ${product.sku}`;
 
-            if (cached && cached.name && cached.image) {
-                applyBataImage(cached.image, product);
-            } else {
-                applyLocalImage(product);
-            }
-
-            cardCategory.textContent = product.category || 'CALZADO';
-            cardCode.textContent = product.sku || '-';
-            cardPrice.textContent = product.price || 'S/ 0.00';
-            ageingTag.textContent = product.ageingDays ? `Antigüedad: ${product.ageingDays}` : 'Antigüedad: N/A';
-
-            const brandDetected = getProductBrand(product);
-            cardBrand.textContent = `Marca: ${brandDetected}`;
-
-            if (cached && cached.name) {
-                cardTitle.textContent = cached.name;
-            } else {
-                cardTitle.innerHTML = `${escapeHTML(product.title || 'Artículo ' + product.sku)}
-                    <i class="fa-solid fa-spinner fa-spin text-[10px] text-slate-400 ml-1"></i>`;
-
-                queueBataName(cleanSku, (info) => {
-                    if (currentMatchedProduct !== product) return;
-                    if (info && info.name) {
-                        cardTitle.textContent = info.name;
-                        if (info.brand) {
-                            cardBrand.textContent = `Marca: ${info.brand}`;
-                        }
-                        if (info.image && cardImage.dataset.fromBata !== 'true') {
-                            applyBataImage(info.image, product);
-                        }
-                    } else {
-                        cardTitle.textContent = product.title || `Artículo ${product.sku}`;
-                    }
-                });
-            }
-
-            const totalStock = product.sizes
-                ? Object.values(product.sizes).reduce((a, b) => a + Number(b), 0)
-                : (Number(product.totalStock) || 0);
+            const totalStock = product.sizes ? Object.values(product.sizes).reduce((a, b) => a + Number(b), 0) : (Number(product.totalStock) || 0);
             totalPairs.textContent = `${totalStock} prs`;
+            stockBadge.className = `inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${totalStock <= 0 ? 'bg-red-100 text-red-700' : (totalStock < 3 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-800')}`;
+            stockBadge.innerHTML = totalStock <= 0 ? `<i class="fa-solid fa-triangle-exclamation"></i> AGOTADO` : (totalStock < 3 ? `<i class="fa-solid fa-triangle-exclamation"></i> CRÍTICO` : `<i class="fa-solid fa-circle-check"></i> EN STOCK`);
 
-            if (totalStock <= 0) {
-                stockBadge.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider uppercase bg-red-100 text-red-700";
-                stockBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> AGOTADO`;
-            } else if (totalStock < 3) {
-                stockBadge.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider uppercase bg-amber-100 text-amber-700";
-                stockBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> CRÍTICO`;
-            } else {
-                stockBadge.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider uppercase bg-emerald-100 text-emerald-800";
-                stockBadge.innerHTML = `<i class="fa-solid fa-circle-check"></i> EN STOCK`;
-            }
+            if (isSelectivoMode) { syncSelectivoFieldsForCurrent(); updateSelectivoUI(getSkuKey(product)); }
 
             sizeGrid.innerHTML = '';
-            if (product.sizes && typeof product.sizes === 'object' && Object.keys(product.sizes).length > 0) {
-                const sortedSizes = Object.keys(product.sizes).sort((a, b) => parseFloat(a) - parseFloat(b) || a.localeCompare(b));
-
-                sortedSizes.forEach(size => {
-                    const count = Number(product.sizes[size]) || 0;
-                    const sizeBox = document.createElement('div');
-
-                    let containerClass = "p-2 rounded-xl border flex flex-col items-center justify-center text-center transition-all ";
-                    let numberClass = "text-base font-black ";
-                    let badgeClass = "text-[9px] font-extrabold px-1.5 py-0.5 rounded mt-0.5 ";
-
-                    if (count <= 0) {
-                        containerClass += "bg-slate-50 border-slate-200 opacity-40";
-                        numberClass += "text-slate-400";
-                        badgeClass += "bg-slate-200 text-slate-500";
-                    } else if (count === 1) {
-                        containerClass += "bg-white border-amber-300 shadow-sm";
-                        numberClass += "text-slate-900";
-                        badgeClass += "bg-amber-100 text-amber-700";
-                    } else {
-                        containerClass += "bg-white border-emerald-300 shadow-sm";
-                        numberClass += "text-slate-900";
-                        badgeClass += "bg-emerald-50 text-emerald-700";
-                    }
-
-                    sizeBox.className = containerClass;
-                    sizeBox.innerHTML = `
-                        <span class="text-[8px] text-slate-400 font-bold uppercase">TALLA</span>
-                        <span class="${numberClass}">${escapeHTML(size)}</span>
-                        <span class="${badgeClass}">${count} ${count === 1 ? 'par' : 'prs'}</span>
-                    `;
-                    sizeGrid.appendChild(sizeBox);
+            if (product.sizes && Object.keys(product.sizes).length) {
+                Object.keys(product.sizes).sort((a, b) => parseFloat(a) - parseFloat(b) || a.localeCompare(b)).forEach(size => {
+                    const count = Number(product.sizes[size]) || 0, div = document.createElement('div');
+                    div.className = `p-2 rounded-xl border flex flex-col items-center justify-center text-center ${count <= 0 ? 'bg-slate-50 border-slate-200 opacity-40' : (count === 1 ? 'bg-white border-amber-300' : 'bg-white border-emerald-300')}`;
+                    div.innerHTML = `<span class="text-[8px] text-slate-400 font-bold uppercase">TALLA</span><span class="text-base font-black text-slate-900">${escapeHTML(size)}</span><span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded mt-0.5 ${count <= 0 ? 'bg-slate-200 text-slate-500' : (count === 1 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-50 text-emerald-700')}">${count} ${count === 1 ? 'par' : 'prs'}</span>`;
+                    sizeGrid.appendChild(div);
                 });
-            } else {
-                sizeGrid.innerHTML = '<div class="col-span-full py-2 text-center text-xs font-bold text-slate-400 bg-slate-50 rounded-lg">Tallas no detalladas</div>';
-            }
+            } else sizeGrid.innerHTML = '<div class="col-span-full py-2 text-center text-xs font-bold text-slate-400 bg-slate-50 rounded-lg">Tallas no detalladas</div>';
         }
 
-        /* ============================================================
-           MODAL DE GALERÍA Y ZOOM TÁCTIL (PINCH + PAN + DOBLE TOQUE)
-           ============================================================ */
-        let zoomScale = 1;
-        let zoomX = 0;
-        let zoomY = 0;
-        let pinchStartDist = 0;
-        let pinchStartScale = 1;
-        let panStartX = 0;
-        let panStartY = 0;
-        let isPanning = false;
-        let lastTapTime = 0;
-
-        function applyZoomTransform() {
-            modalPreviewImage.style.transform = `translate(${zoomX}px, ${zoomY}px) scale(${zoomScale})`;
-            resetZoomBtn.textContent = `${Math.round(zoomScale * 100)}%`;
-        }
-
-        function resetZoomTransform() {
-            zoomScale = 1;
-            zoomX = 0;
-            zoomY = 0;
-            applyZoomTransform();
-        }
-
-        function openImageZoomModal() {
-            if (!currentMatchedProduct) return;
-            const src = cardImage.src;
-            if (!src || cardImage.classList.contains('hidden')) return;
-
-            if (!currentProductPhotos.length) {
-                currentProductPhotos = [{ url: src, isBata: cardImage.dataset.fromBata === 'true' }];
-                currentPhotoIndex = 0;
-            }
-
-            modalPreviewImage.src = currentProductPhotos[currentPhotoIndex]?.url || src;
-            modalImageCaption.textContent = `${cardTitle.textContent || 'SKU: ' + currentMatchedProduct.sku}`;
-            resetZoomTransform();
-            updateModalGalleryUI();
-
-            imageModal.classList.remove('hidden');
-            history.pushState({ modalOpen: 'image' }, '');
-        }
-
+        let zoomScale = 1, zoomX = 0, zoomY = 0, pinchStartDist = 0, pinchStartScale = 1, panStartX = 0, panStartY = 0, isPanning = false, lastTapTime = 0;
+        function applyZoomTransform() { modalPreviewImage.style.transform = `translate(${zoomX}px, ${zoomY}px) scale(${zoomScale})`; resetZoomBtn.textContent = `${Math.round(zoomScale * 100)}%`; }
+        function resetZoomTransform() { zoomScale = 1; zoomX = 0; zoomY = 0; applyZoomTransform(); }
+        function openImageZoomModal() { if (!currentMatchedProduct || cardImage.classList.contains('hidden')) return; modalPreviewImage.src = cardImage.src; modalImageCaption.textContent = cardTitle.textContent || `SKU: ${currentMatchedProduct.sku}`; resetZoomTransform(); updateModalGalleryUI(); imageModal.classList.remove('hidden'); history.pushState({ modalOpen: 'image' }, ''); }
         function updateModalGalleryUI() {
-            const total = currentProductPhotos.length;
-            modalPhotoCounter.textContent = `Foto ${currentPhotoIndex + 1} / ${total}`;
-
-            if (total > 1) {
-                prevPhotoBtn.classList.remove('hidden');
-                nextPhotoBtn.classList.remove('hidden');
-                modalThumbsRow.classList.remove('hidden');
-                modalThumbsRow.innerHTML = '';
-
+            const t = currentProductPhotos.length;
+            modalPhotoCounter.textContent = `Foto ${currentPhotoIndex + 1} / ${t}`;
+            prevPhotoBtn.classList.toggle('hidden', t <= 1);
+            nextPhotoBtn.classList.toggle('hidden', t <= 1);
+            modalThumbsRow.classList.toggle('hidden', t <= 1);
+            modalThumbsRow.innerHTML = '';
+            if (t > 1) {
                 currentProductPhotos.forEach((p, idx) => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = `w-12 h-12 rounded-xl border-2 overflow-hidden p-1 bg-white shrink-0 transition-all ${
-                        idx === currentPhotoIndex ? 'border-bata-red scale-105' : 'border-white/25 opacity-65'
-                    }`;
-                    btn.innerHTML = `<img src="${p.url}" alt="Miniatura ${idx + 1}" class="w-full h-full object-contain">`;
-                    btn.addEventListener('click', () => selectGalleryPhoto(idx));
-                    modalThumbsRow.appendChild(btn);
+                    const b = document.createElement('button'); b.type = 'button';
+                    b.className = `w-11 h-11 rounded-xl border overflow-hidden p-0.5 bg-white shrink-0 ${idx === currentPhotoIndex ? 'border-bata-red ring-2 ring-bata-red' : 'border-white/20 opacity-60'}`;
+                    b.innerHTML = `<img src="${p.url}" class="w-full h-full object-contain">`;
+                    b.addEventListener('click', () => selectGalleryPhoto(idx));
+                    modalThumbsRow.appendChild(b);
                 });
-            } else {
-                prevPhotoBtn.classList.add('hidden');
-                nextPhotoBtn.classList.add('hidden');
-                modalThumbsRow.classList.add('hidden');
-                modalThumbsRow.innerHTML = '';
             }
         }
-
         function setupZoomGestures() {
-            const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-
+            const dist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
             zoomStage.addEventListener('touchstart', (e) => {
-                if (e.touches.length === 2) {
-                    isPanning = false;
-                    pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
-                    pinchStartScale = zoomScale;
-                } else if (e.touches.length === 1) {
-                    const now = Date.now();
-                    if (now - lastTapTime < 280) {
-                        // Doble toque alterna 1x <-> 2.5x
-                        if (zoomScale > 1.1) {
-                            resetZoomTransform();
-                        } else {
-                            zoomScale = 2.5;
-                            zoomX = 0;
-                            zoomY = 0;
-                            applyZoomTransform();
-                        }
-                        lastTapTime = 0;
-                        return;
-                    }
-                    lastTapTime = now;
-
-                    if (zoomScale > 1) {
-                        isPanning = true;
-                        panStartX = e.touches[0].clientX - zoomX;
-                        panStartY = e.touches[0].clientY - zoomY;
-                    }
-                }
+                if (e.touches.length === 2) { isPanning = false; pinchStartDist = dist(e.touches[0], e.touches[1]); pinchStartScale = zoomScale; }
+                else if (e.touches.length === 1) { const now = Date.now(); if (now - lastTapTime < 280) { zoomScale = zoomScale > 1.1 ? 1 : 2.5; zoomX = 0; zoomY = 0; applyZoomTransform(); lastTapTime = 0; return; } lastTapTime = now; if (zoomScale > 1) { isPanning = true; panStartX = e.touches[0].clientX - zoomX; panStartY = e.touches[0].clientY - zoomY; } }
             }, { passive: true });
-
             zoomStage.addEventListener('touchmove', (e) => {
-                if (e.touches.length === 2 && pinchStartDist > 0) {
-                    const dist = getTouchDist(e.touches[0], e.touches[1]);
-                    zoomScale = Math.min(4.5, Math.max(1, pinchStartScale * (dist / pinchStartDist)));
-                    if (zoomScale === 1) {
-                        zoomX = 0;
-                        zoomY = 0;
-                    }
-                    applyZoomTransform();
-                } else if (e.touches.length === 1 && isPanning && zoomScale > 1) {
-                    zoomX = e.touches[0].clientX - panStartX;
-                    zoomY = e.touches[0].clientY - panStartY;
-                    applyZoomTransform();
-                }
+                if (e.touches.length === 2 && pinchStartDist > 0) { zoomScale = Math.min(4.5, Math.max(1, pinchStartScale * (dist(e.touches[0], e.touches[1]) / pinchStartDist))); if (zoomScale === 1) { zoomX = 0; zoomY = 0; } applyZoomTransform(); }
+                else if (e.touches.length === 1 && isPanning && zoomScale > 1) { zoomX = e.touches[0].clientX - panStartX; zoomY = e.touches[0].clientY - panStartY; applyZoomTransform(); }
             }, { passive: true });
-
-            zoomStage.addEventListener('touchend', () => {
-                isPanning = false;
-                pinchStartDist = 0;
-            }, { passive: true });
-
-            // Rueda del ratón en escritorio
-            zoomStage.addEventListener('wheel', (e) => {
-                e.preventDefault();
-                const delta = e.deltaY < 0 ? 0.25 : -0.25;
-                zoomScale = Math.min(4.5, Math.max(1, zoomScale + delta));
-                if (zoomScale === 1) { zoomX = 0; zoomY = 0; }
-                applyZoomTransform();
-            }, { passive: false });
+            zoomStage.addEventListener('touchend', () => { isPanning = false; pinchStartDist = 0; }, { passive: true });
         }
 
-        zoomImageBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            openImageZoomModal();
-        });
+        zoomImageBtn.addEventListener('click', (e) => { e.stopPropagation(); openImageZoomModal(); });
         cardPhotoBox.addEventListener('click', openImageZoomModal);
-        prevPhotoBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            selectGalleryPhoto(currentPhotoIndex - 1);
-        });
-        nextPhotoBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            selectGalleryPhoto(currentPhotoIndex + 1);
-        });
+        prevPhotoBtn.addEventListener('click', (e) => { e.stopPropagation(); selectGalleryPhoto(currentPhotoIndex - 1); });
+        nextPhotoBtn.addEventListener('click', (e) => { e.stopPropagation(); selectGalleryPhoto(currentPhotoIndex + 1); });
         resetZoomBtn.addEventListener('click', resetZoomTransform);
+        closeImageModalBtn.addEventListener('click', () => imageModal.classList.add('hidden'));
+        copyCodeBtn.addEventListener('click', () => { if (currentMatchedProduct) navigator.clipboard.writeText(currentMatchedProduct.sku).then(() => showToast(`SKU ${currentMatchedProduct.sku} copiado`, 'success')); });
 
-        closeImageModalBtn.addEventListener('click', () => {
-            imageModal.classList.add('hidden');
-        });
-
-        copyCodeBtn.addEventListener('click', () => {
-            if (!currentMatchedProduct) return;
-            navigator.clipboard.writeText(currentMatchedProduct.sku).then(() => {
-                showToast(`SKU ${currentMatchedProduct.sku} copiado`, 'success');
-            }).catch(() => showToast('Error al copiar', 'error'));
-        });
-
-        /* ============================================================
-           ESCÁNER DE DISPARO ÚNICO RÁPIDO (CIERRA AL LEER)
-           ============================================================ */
         scanBtn.addEventListener('click', openScanner);
-        centerScanNav.addEventListener('click', openScanner);
-
-        function openScanner() {
-            obtenerAudioContext();
-            if (!scannerModal.classList.contains('hidden')) return;
-            scanResolved = false;
-            scannerModal.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-            scannerFeedbackText.textContent = "Iniciando cámara...";
-            history.pushState({ modalOpen: 'scanner' }, '');
-            startCameraScanner();
-        }
-
-        closeScannerBtn.addEventListener('click', () => {
-            if (history.state && history.state.modalOpen === 'scanner') {
-                history.back();
-            } else {
-                stopCameraScanner();
-            }
-        });
-
-        manualInputBtn.addEventListener('click', () => {
-            if (history.state && history.state.modalOpen === 'scanner') {
-                history.back();
-            } else {
-                stopCameraScanner();
-            }
-            searchInput.focus();
-        });
+        function openScanner() { obtenerAudioContext(); if (!scannerModal.classList.contains('hidden')) return; scanResolved = false; scannerModal.classList.remove('hidden'); document.body.style.overflow = 'hidden'; scannerFeedbackText.textContent = "Iniciando cámara..."; history.pushState({ modalOpen: 'scanner' }, ''); startCameraScanner(); }
+        closeScannerBtn.addEventListener('click', () => history.state?.modalOpen === 'scanner' ? history.back() : stopCameraScanner());
+        manualInputBtn.addEventListener('click', () => { history.state?.modalOpen === 'scanner' ? history.back() : stopCameraScanner(); searchInput.focus(); });
 
         async function startCameraScanner() {
             try {
-                const html5QrCode = new Html5Qrcode("qr-reader");
-                html5QrcodeScanner = html5QrCode;
-
-                const config = {
-                    fps: 15,
-                    formatsToSupport: [
-                        Html5QrcodeSupportedFormats.EAN_13,
-                        Html5QrcodeSupportedFormats.EAN_8,
-                        Html5QrcodeSupportedFormats.CODE_128,
-                        Html5QrcodeSupportedFormats.CODE_39
-                    ]
-                };
-
-                isScanning = true;
-                isFlashOn = false;
-                updateFlashIconUI();
-
-                await html5QrCode.start(
-                    { facingMode: "environment" },
-                    config,
+                const qr = new Html5Qrcode("qr-reader"); html5QrcodeScanner = qr; isScanning = true; isFlashOn = false; updateFlashIconUI();
+                await qr.start({ facingMode: "environment" }, { fps: 15, formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8, Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39] },
                     (decodedText) => {
-                        if (scanResolved) return;
-                        const codigoLeido = String(decodedText || '').trim();
-                        const codigoCorregido = corregirCodigoLeido(codigoLeido);
-                        const esEan13Valido = /^1\d{12}$/.test(codigoCorregido);
-
-                        if (!esEan13Valido) return;
-
-                        scanResolved = true;
-                        sonarExito(true);
-                        scannerFeedbackText.textContent = `Código leído: ${codigoCorregido}`;
-
-                        const extractedSku = extractSkuFromEan13(codigoCorregido);
-
-                        if (history.state && history.state.modalOpen === 'scanner') {
-                            history.back();
-                        } else {
-                            stopCameraScanner();
-                        }
-
-                        searchInput.value = extractedSku;
-                        clearBtn.classList.remove('hidden');
-                        applyFilters();
-
-                        if (filteredDatabase.length > 0) {
-                            renderProductCard(filteredDatabase[0]);
-                            document.getElementById('detailSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-                        }
-                    },
-                    () => {}
-                );
-
+                        if (scanResolved) return; const corr = corregirCodigoLeido(String(decodedText || '').trim()); if (!/^1\d{12}$/.test(corr)) return;
+                        scanResolved = true; sonarExito(true); const sku = extractSkuFromEan13(corr);
+                        history.state?.modalOpen === 'scanner' ? history.back() : stopCameraScanner();
+                        searchInput.value = sku; clearBtn.classList.remove('hidden'); applyFilters();
+                        if (filteredDatabase.length) renderProductCard(filteredDatabase[0]);
+                    }, () => {});
                 scannerFeedbackText.textContent = "Apunta al código de barras";
-            } catch (err) {
-                isScanning = false;
-                showToast("Error de inicio de cámara: " + err, "error");
-                stopCameraScanner();
-            }
+            } catch (err) { isScanning = false; showToast("Error de cámara", "error"); stopCameraScanner(); }
         }
 
         async function stopCameraScanner() {
-            if (html5QrcodeScanner && isScanning) {
-                try {
-                    await html5QrcodeScanner.stop();
-                    html5QrcodeScanner.clear();
-                } catch (e) {}
-            }
-            isScanning = false;
-            html5QrcodeScanner = null;
-            isFlashOn = false;
-            updateFlashIconUI();
-            scannerModal.classList.add('hidden');
-            document.body.style.overflow = '';
+            if (html5QrcodeScanner && isScanning) { try { await html5QrcodeScanner.stop(); html5QrcodeScanner.clear(); } catch (e) {} }
+            isScanning = false; html5QrcodeScanner = null; isFlashOn = false; updateFlashIconUI(); scannerModal.classList.add('hidden'); document.body.style.overflow = '';
         }
 
-        function updateFlashIconUI() {
-            if (isFlashOn) {
-                flashIcon.className = "fa-solid fa-bolt text-lg text-amber-300";
-            } else {
-                flashIcon.className = "fa-solid fa-bolt text-lg text-white";
-            }
-        }
+        function updateFlashIconUI() { flashIcon.className = isFlashOn ? "fa-solid fa-bolt text-lg text-amber-300" : "fa-solid fa-bolt text-lg text-white"; }
+        flashToggleBtn.addEventListener('click', async () => { if (!html5QrcodeScanner || !isScanning) return; try { const n = !isFlashOn; await html5QrcodeScanner.applyVideoConstraints({ advanced: [{ torch: n }] }); isFlashOn = n; updateFlashIconUI(); } catch (e) { showToast("Linterna no disponible", "error"); } });
 
-        if (flashToggleBtn) {
-            flashToggleBtn.addEventListener('click', async () => {
-                if (html5QrcodeScanner && isScanning) {
-                    try {
-                        const nuevoEstado = !isFlashOn;
-                        await html5QrcodeScanner.applyVideoConstraints({
-                            advanced: [{ torch: nuevoEstado }]
-                        });
-                        isFlashOn = nuevoEstado;
-                        updateFlashIconUI();
-                    } catch (err) {
-                        showToast("La linterna no está disponible en este dispositivo", "error");
-                    }
-                } else {
-                    showToast("Enciende la cámara para usar la linterna", "info");
-                }
-            });
-        }
-
-        /* ============================================================
-           SHAKE-TO-SCAN
-           ============================================================ */
         function setupPreciseShake() {
-            if (window.DeviceMotionEvent) {
-                window.addEventListener('devicemotion', (e) => {
-                    const now = Date.now();
-                    const acc = e.accelerationIncludingGravity;
-                    if (!acc || acc.x === null) return;
-
-                    if (lastX !== null) {
-                        const deltaX = Math.abs(acc.x - lastX);
-                        const deltaY = Math.abs(acc.y - lastY);
-                        const deltaZ = Math.abs(acc.z - lastZ);
-
-                        if ((deltaX + deltaY + deltaZ) > 48) {
-                            if (now - lastShakeTime < 1000) {
-                                shakeCount++;
-                                if (shakeCount >= 2) {
-                                    shakeCount = 0;
-                                    lastShakeTime = now + 2000;
-                                    if (navigator.vibrate) navigator.vibrate(100);
-                                    openScanner();
-                                }
-                            } else {
-                                shakeCount = 1;
-                                lastShakeTime = now;
-                            }
-                        }
-                    }
-
-                    lastX = acc.x;
-                    lastY = acc.y;
-                    lastZ = acc.z;
-                }, false);
-            }
-        }
-
-        /* ============================================================
-           BÚSQUEDA POR VOZ NUMÉRICA Y ATAJOS RÁPIDOS
-           ============================================================ */
-        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            recognitionInstance = new SpeechRecognition();
-            recognitionInstance.lang = 'es-PE';
-
-            recognitionInstance.onstart = () => {
-                isRecordingVoice = true;
-                voiceBtn.classList.add('pulse-recording');
-                navVoiceBtn.classList.add('text-bata-red');
-                voiceStatus.classList.remove('hidden');
-            };
-
-            recognitionInstance.onresult = (event) => {
-                const rawTranscript = event.results[0][0].transcript.toLowerCase();
-                const cleanTranscript = rawTranscript
-                    .replace(/buscar|código|codigo|sku|artículo|articulo/g, '')
-                    .replace(/\s+/g, '')
-                    .replace(/[^a-zA-Z0-9]/g, '');
-
-                if (cleanTranscript) {
-                    searchInput.value = cleanTranscript;
-                    clearBtn.classList.remove('hidden');
-                    applyFilters();
+            if (!window.DeviceMotionEvent) return;
+            window.addEventListener('devicemotion', (e) => {
+                const now = Date.now(), acc = e.accelerationIncludingGravity; if (!acc || acc.x === null) return;
+                if (lastX !== null && (Math.abs(acc.x - lastX) + Math.abs(acc.y - lastY) + Math.abs(acc.z - lastZ)) > 48) {
+                    if (now - lastShakeTime < 1000) { shakeCount++; if (shakeCount >= 2) { shakeCount = 0; lastShakeTime = now + 2000; if (navigator.vibrate) navigator.vibrate(100); openScanner(); } } else shakeCount = 1;
+                    lastShakeTime = now;
                 }
-            };
-
-            recognitionInstance.onend = () => {
-                isRecordingVoice = false;
-                voiceBtn.classList.remove('pulse-recording');
-                navVoiceBtn.classList.remove('text-bata-red');
-                voiceStatus.classList.add('hidden');
-            };
-        } else {
-            voiceBtn.style.display = 'none';
-            navVoiceBtn.style.display = 'none';
+                lastX = acc.x; lastY = acc.y; lastZ = acc.z;
+            }, false);
         }
 
-        function startVoiceRecognition() {
-            if (!recognitionInstance) return;
-            if (navigator.vibrate) navigator.vibrate(40);
-            if (isRecordingVoice) {
-                recognitionInstance.stop();
-            } else {
-                try { recognitionInstance.start(); } catch (e) {}
-            }
-        }
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognitionInstance = new SR(); recognitionInstance.lang = 'es-PE';
+            recognitionInstance.onstart = () => { isRecordingVoice = true; voiceBtn.classList.add('pulse-recording'); navVoiceBtn.classList.add('text-bata-red'); voiceStatus.classList.remove('hidden'); };
+            recognitionInstance.onresult = (event) => { const t = event.results[0][0].transcript.toLowerCase().replace(/buscar|código|codigo|sku|artículo|articulo/g, '').replace(/[^a-zA-Z0-9]/g, ''); if (t) { searchInput.value = t; clearBtn.classList.remove('hidden'); applyFilters(); } };
+            recognitionInstance.onend = () => { isRecordingVoice = false; voiceBtn.classList.remove('pulse-recording'); navVoiceBtn.classList.remove('text-bata-red'); voiceStatus.classList.add('hidden'); };
+        } else { voiceBtn.style.display = 'none'; navVoiceBtn.style.display = 'none'; }
 
-        voiceBtn.addEventListener('click', startVoiceRecognition);
-        navVoiceBtn.addEventListener('click', startVoiceRecognition);
+        function startVoiceRecognition() { if (!recognitionInstance) return; if (isRecordingVoice) recognitionInstance.stop(); else { try { recognitionInstance.start(); } catch (e) {} } }
+        voiceBtn.addEventListener('click', startVoiceRecognition); navVoiceBtn.addEventListener('click', startVoiceRecognition);
 
         function setupQuickVoiceTriggers() {
-            // 1) Doble toque en la barra de búsqueda activa el micrófono
-            let lastInputTap = 0;
-            searchInput.addEventListener('touchend', () => {
-                const now = Date.now();
-                if (now - lastInputTap < 300) {
-                    startVoiceRecognition();
-                    lastInputTap = 0;
-                } else {
-                    lastInputTap = now;
-                }
-            });
-
-            // 2) Mantener presionada la barra inferior (500ms) activa el micrófono
-            const bottomNav = document.getElementById('bottomNavBar');
-            let pressTimer = null;
-            bottomNav.addEventListener('touchstart', () => {
-                pressTimer = setTimeout(() => {
-                    startVoiceRecognition();
-                }, 500);
-            }, { passive: true });
-            bottomNav.addEventListener('touchend', () => clearTimeout(pressTimer), { passive: true });
-            bottomNav.addEventListener('touchmove', () => clearTimeout(pressTimer), { passive: true });
+            let lastTap = 0; searchInput.addEventListener('touchend', () => { const now = Date.now(); if (now - lastTap < 300) { startVoiceRecognition(); lastTap = 0; } else lastTap = now; });
+            const nav = document.getElementById('bottomNavBar'); let timer = null;
+            nav.addEventListener('touchstart', () => { timer = setTimeout(() => startVoiceRecognition(), 500); }, { passive: true });
+            nav.addEventListener('touchend', () => clearTimeout(timer), { passive: true });
         }
 
-        /* ============================================================
-           AUDIO DE STOCK Y UTILIDADES
-           ============================================================ */
         speakStockBtn.addEventListener('click', () => {
-            if (!currentMatchedProduct) return;
-            const totalStock = currentMatchedProduct.sizes
-                ? Object.values(currentMatchedProduct.sizes).reduce((a, b) => a + Number(b), 0)
-                : 0;
-            const title = cardTitle.textContent || currentMatchedProduct.title || '';
-            const textToSpeak = `Calzado ${title}. Quedan ${totalStock} pares en almacén.`;
-
-            if ('speechSynthesis' in window) {
-                const utterance = new SpeechSynthesisUtterance(textToSpeak);
-                utterance.lang = 'es-PE';
-                window.speechSynthesis.speak(utterance);
-            }
+            if (!currentMatchedProduct || !('speechSynthesis' in window)) return;
+            const totalStock = currentMatchedProduct.sizes ? Object.values(currentMatchedProduct.sizes).reduce((a, b) => a + Number(b), 0) : 0;
+            const u = new SpeechSynthesisUtterance(`Calzado ${cardTitle.textContent}. Quedan ${totalStock} pares en almacén.`); u.lang = 'es-PE'; window.speechSynthesis.speak(u);
         });
 
         function showToast(message, type = 'info') {
-            const toast = document.getElementById('toast');
-            const toastMessage = document.getElementById('toastMessage');
-            const toastIcon = document.getElementById('toastIcon');
-
-            toastMessage.textContent = message;
-
-            if (type === 'success') {
-                toastIcon.className = "fa-solid fa-circle-check text-emerald-400 text-base";
-            } else if (type === 'error') {
-                toastIcon.className = "fa-solid fa-circle-exclamation text-red-400 text-base";
-            } else {
-                toastIcon.className = "fa-solid fa-circle-info text-sky-400 text-base";
-            }
-
-            toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
-            setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
-            }, 2500);
+            const toast = document.getElementById('toast'); document.getElementById('toastMessage').textContent = message;
+            document.getElementById('toastIcon').className = type === 'success' ? "fa-solid fa-circle-check text-emerald-400 text-base" : (type === 'error' ? "fa-solid fa-circle-exclamation text-red-400 text-base" : "fa-solid fa-circle-info text-sky-400 text-base");
+            toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none'); setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none'), 2500);
         }
     </script>
 </body>
